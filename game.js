@@ -1,6 +1,9 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const fogCanvas = document.createElement("canvas");
+const fctx = fogCanvas.getContext("2d");
+
 const mainMenuEl = document.getElementById("main-menu");
 const gameScreenEl = document.getElementById("game-screen");
 const btnPlay = document.getElementById("btn-play");
@@ -10,6 +13,8 @@ const levelSelectPanel = document.getElementById("level-select-panel");
 const rulesPanel = document.getElementById("rules-panel");
 const levelButtonsContainer = document.getElementById("level-buttons");
 const btnMenu = document.getElementById("btn-menu");
+const btnUndo = document.getElementById("btn-undo");
+const btnExtraHint = document.getElementById("btn-extra-hint");
 
 const levelDisplay = document.getElementById("level-display");
 const movesDisplay = document.getElementById("moves-display");
@@ -17,10 +22,14 @@ const shadowsDisplay = document.getElementById("shadows-display");
 const levelHint = document.getElementById("level-hint");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
+const overlayStars = document.getElementById("overlay-stars");
 const overlayText = document.getElementById("overlay-text");
+const overlayPar = document.getElementById("overlay-par");
 const overlayBtn = document.getElementById("overlay-btn");
 
+const STORAGE_KEY = "chrono_shadow_progress_v1";
 const SHADOW_COLORS = ["#a855f7", "#f59e0b", "#ec4899"];
+const REVERSE_COLOR = "#ff3b5c";
 const CHANNEL_COLORS = {
   A: "#00e5a0",
   B: "#ff9f1c",
@@ -70,12 +79,24 @@ class SoundEngine {
     this.playTone(260, "sine", 0.08, 0.1, 340);
   }
 
+  undo() {
+    this.playTone(320, "sine", 0.09, 0.1, 210);
+  }
+
   wait() {
     this.playTone(190, "triangle", 0.09, 0.08, 170);
   }
 
   bump() {
     this.playTone(110, "sawtooth", 0.12, 0.1, 70);
+  }
+
+  fall() {
+    this.playTone(360, "sawtooth", 0.42, 0.15, 55);
+  }
+
+  crack() {
+    this.playTone(150, "square", 0.12, 0.11, 60);
   }
 
   switchActivate() {
@@ -90,6 +111,10 @@ class SoundEngine {
     this.playTone(300, "sine", 0.22, 0.1, 540);
   }
 
+  portal() {
+    this.playTone(620, "sine", 0.24, 0.13, 980);
+  }
+
   win() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, i) => {
@@ -99,144 +124,102 @@ class SoundEngine {
 }
 
 const sfx = new SoundEngine();
+let extraHintShown = false;
 
-const LEVELS = [
-  {
-    maxMoves: 12,
-    maxShadows: 1,
-    hint: "Կանգնիր կանաչ կոճակի վրա և սեղմիր Space (կամ ●) մի քանի անգամ, որպեսզի հաջորդ ցիկլում ստվերդ դուռը բաց պահի։",
-    grid: [
-      "#########",
-      "#S..#..E#",
-      "#...A...#",
-      "#.a.#...#",
-      "#########"
-    ]
-  },
-  {
-    maxMoves: 15,
-    maxShadows: 2,
-    hint: "Առաջին ստվերով բացիր առաջին դուռը, իսկ երկրորդ ստվերով անցիր ներս և սեղմիր երկրորդ կոճակը։",
-    grid: [
-      "###########",
-      "#S..A..B.E#",
-      "#.a.#..#..#",
-      "#...#..b..#",
-      "###########"
-    ]
-  },
-  {
-    maxMoves: 16,
-    maxShadows: 2,
-    hint: "Անդունդի վրայով անցնելու համար անհրաժեշտ է, որ ստվերդ պահի կամուրջը ակտիվ։",
-    grid: [
-      "##########",
-      "#S...1..E#",
-      "#....1...#",
-      "#.a..#...#",
-      "##########"
-    ]
-  },
-  {
-    maxMoves: 18,
-    maxShadows: 3,
-    hint: "Երեք ստվեր, երեք մեխանիզմ․ հաշվարկիր յուրաքանչյուր ստվերի սպասելու քայլերը։",
-    grid: [
-      "###########",
-      "#S.A..2..E#",
-      "#..#..2...#",
-      "#a.#b...c.#",
-      "#..#..C...#",
-      "###########"
-    ]
-  },
-  {
-    maxMoves: 22,
-    maxShadows: 3,
-    hint: "Եզրափակիչ փորձություն․ համադրիր դռներն ու կամուրջները ճիշտ հերթականությամբ։",
-    grid: [
-      "############",
-      "#S..A..B..E#",
-      "#...#..#...#",
-      "#.a.#.11.b.#",
-      "#...#..#...#",
-      "#.c....C...#",
-      "############"
-    ]
-  },
-  {
-    maxMoves: 20,
-    maxShadows: 2,
-    hint: "Մակարդակ 6․ երկու կոճակով բացիր կրկնակի պատնեշը և անցիր կամրջի վրայով։",
-    grid: [
-      "############",
-      "#S..#..1..E#",
-      "#.a.#..#...#",
-      "#...A..B...#",
-      "#...#..b...#",
-      "############"
-    ]
-  },
-  {
-    maxMoves: 22,
-    maxShadows: 3,
-    hint: "Մակարդակ 7․ ճշգրիտ հերթականությամբ ակտիվացրու կանաչ, նարնջագույն և կապույտ ալիքները։",
-    grid: [
-      "#############",
-      "#S...A..2..E#",
-      "#.a..#..2..C#",
-      "#....#.....c#",
-      "#..b.#..B...#",
-      "#############"
-    ]
-  },
-  {
-    maxMoves: 24,
-    maxShadows: 3,
-    hint: "Մակարդակ 8․ շրջանցիկ միջանցք՝ երկար սպասման հատվածներով և երկու կամուրջով։",
-    grid: [
-      "#############",
-      "#S..#..11..E#",
-      "#.a.#..##...#",
-      "#...A..22..B#",
-      "#.b.#..##..c#",
-      "#...#......C#",
-      "#############"
-    ]
-  },
-  {
-    maxMoves: 26,
-    maxShadows: 3,
-    hint: "Մակարդակ 9․ ստվերների կրկնակի համաժամեցում՝ կենտրոնական կամուրջների միջով։",
-    grid: [
-      "##############",
-      "#S..a..#..1..E#",
-      "#......A..1..C#",
-      "#..##..#.....c#",
-      "#..bB..22..B..#",
-      "#......#......#",
-      "##############"
-    ]
-  },
-  {
-    maxMoves: 30,
-    maxShadows: 3,
-    hint: "Մակարդակ 10 (Վերջնական)․ բոլոր 3 ալիքները, դռներն ու կամուրջները մեկ համակարգում։",
-    grid: [
-      "###############",
-      "#S..a..#..1..E#",
-      "#......A..1..C#",
-      "#..###.#.....c#",
-      "#..bB..22..B..#",
-      "#......#..33..#",
-      "###############"
-    ]
+function buildExtraHint(lvl) {
+  if (lvl.deepHint) return lvl.deepHint;
+
+  const parts = [];
+  if (lvl.maxShadows > 1) {
+    parts.push(`Օգտագործիր մինչև ${lvl.maxShadows} ստվեր՝ կոճակներն ու կամուրջները պահելու համար`);
   }
-];
+  if (lvl.grid.some(r => r.includes("+"))) {
+    parts.push("նախ վերցրու '+' բեկորը՝ լրացուցիչ քայլեր ստանալու համար");
+  }
+  if (lvl.grid.some(r => r.includes("P"))) {
+    parts.push("օգտվիր 'P' պորտալից՝ անցումը կրճատելու կամ հակաստվերից խուսափելու համար");
+  }
+  if (lvl.reverseEcho) {
+    parts.push("հաշվարկիր կարմիր հակաստվերի հակառակ շարժումը");
+  }
+  if (lvl.fog) {
+    parts.push("թող ստվերները լուսավորեն մութ հատվածները");
+  }
+  if (parts.length === 0) {
+    return "Փորձիր քայլերը հաշվարկել այնպես, որ ստվերդ կանգնի կոճակին հենց այն պահին, երբ դու մոտենաս դռանը/կամրջին։";
+  }
+  return "Տակտիկա․ " + parts.join(" և ") + "։";
+}
+
+if (btnExtraHint) {
+  btnExtraHint.addEventListener("click", () => {
+    if (isInMenu) return;
+    const lvl = LEVELS[currentLevelIndex];
+    if (!extraHintShown) {
+      extraHintShown = true;
+      levelHint.textContent = `${lvl.hint} — ${buildExtraHint(lvl)}`;
+      btnExtraHint.textContent = "💡 Թաքցնել";
+      sfx.switchActivate();
+    } else {
+      extraHintShown = false;
+      levelHint.textContent = lvl.hint;
+      btnExtraHint.textContent = "💡 Հուշում";
+      sfx.undo();
+    }
+  });
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+let progressData = loadProgress();
+
+function calculateStars(lvl, movesUsed, shadowsUsed) {
+  const parMoves = lvl.parMoves ?? levelMaxMoves;
+  const parShadows = lvl.parShadows ?? lvl.maxShadows;
+
+  if (movesUsed <= parMoves && shadowsUsed <= parShadows) {
+    return 3;
+  }
+  if (movesUsed <= parMoves + 5 && shadowsUsed <= parShadows + 1) {
+    return 2;
+  }
+  return 1;
+}
+
+function saveLevelProgress(levelIndex, stars, movesUsed, shadowsUsed) {
+  const prev = progressData[levelIndex] || { stars: 0, bestMoves: null, bestShadows: null };
+  progressData[levelIndex] = {
+    stars: Math.max(prev.stars || 0, stars),
+    bestMoves: prev.bestMoves == null ? movesUsed : Math.min(prev.bestMoves, movesUsed),
+    bestShadows: prev.bestShadows == null ? shadowsUsed : Math.min(prev.bestShadows, shadowsUsed)
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData));
+  } catch {
+    // Անտեսում ենք storage-ի սահմանափակումները
+  }
+  buildLevelButtons();
+}
+
+function formatStars(count) {
+  const filled = "★".repeat(count);
+  const empty = "☆".repeat(Math.max(0, 3 - count));
+  return filled + empty;
+}
 
 let isInMenu = true;
 let currentLevelIndex = 0;
+let levelMaxMoves = 12;
+let baseGrid = [];
 let grid = [];
+let crackedStepMap = {};
 let rows = 0;
 let cols = 0;
 let tileSize = 54;
@@ -249,6 +232,7 @@ let visualPlayer = { x: 0, y: 0 };
 let currentPath = [];
 let shadows = [];
 let visualShadows = [];
+let visualReverseShadows = [];
 let particles = [];
 let ripples = [];
 let shakeTime = 0;
@@ -256,17 +240,67 @@ let shakeTime = 0;
 let boardScale = 1;
 let boardAlpha = 1;
 let levelRevealProgress = 0;
+let playerFallScale = 1;
 
 let stepCount = 0;
 let levelCompleted = false;
+let playerFallen = false;
 let prevActive = { A: false, B: false, C: false };
 
+function computeTileSize() {
+  if (!cols || !rows) return 54;
+  const maxWidth = Math.min(580, window.innerWidth - 48);
+  const maxHeight = Math.max(220, window.innerHeight - 360);
+  const byWidth = Math.floor(maxWidth / cols);
+  const byHeight = Math.floor(maxHeight / rows);
+  return Math.max(24, Math.min(56, byWidth, byHeight));
+}
+
+function resizeCanvas() {
+  if (!cols || !rows) return;
+  const prevTile = tileSize;
+  tileSize = computeTileSize();
+  canvas.width = cols * tileSize;
+  canvas.height = rows * tileSize;
+
+  if (prevTile > 0 && prevTile !== tileSize) {
+    const ratio = tileSize / prevTile;
+    particles.forEach(p => {
+      p.x *= ratio;
+      p.y *= ratio;
+    });
+    ripples.forEach(r => {
+      r.x *= ratio;
+      r.y *= ratio;
+      r.radius *= ratio;
+      r.maxRadius *= ratio;
+    });
+  }
+}
+
+window.addEventListener("resize", resizeCanvas);
+
 function buildLevelButtons() {
+  const existingSummary = levelSelectPanel.querySelector(".progress-summary");
+  if (existingSummary) existingSummary.remove();
+
+  let totalStars = 0;
+  const maxStars = LEVELS.length * 3;
+  for (let i = 0; i < LEVELS.length; i++) {
+    totalStars += progressData[i]?.stars || 0;
+  }
+
+  const summaryEl = document.createElement("div");
+  summaryEl.className = "progress-summary";
+  summaryEl.textContent = `Ընդհանուր աստղեր․ ${totalStars} / ${maxStars} ★`;
+  levelSelectPanel.insertBefore(summaryEl, levelButtonsContainer);
+
   levelButtonsContainer.innerHTML = "";
   LEVELS.forEach((_, idx) => {
+    const earned = progressData[idx]?.stars || 0;
     const btn = document.createElement("button");
-    btn.className = "level-choice-btn";
-    btn.textContent = `${idx + 1}`;
+    btn.className = `level-choice-btn${earned > 0 ? " completed" : ""}`;
+    btn.innerHTML = `<span>${idx + 1}</span><span class="level-stars">${earned > 0 ? formatStars(earned) : "· · ·"}</span>`;
     btn.addEventListener("click", () => {
       sfx.levelStart();
       openGameAtLevel(idx);
@@ -280,6 +314,7 @@ function openGameAtLevel(index) {
   mainMenuEl.classList.add("hidden");
   gameScreenEl.classList.remove("hidden");
   loadLevel(index);
+  resizeCanvas();
 }
 
 function returnToMenu() {
@@ -287,6 +322,7 @@ function returnToMenu() {
   gameScreenEl.classList.add("hidden");
   mainMenuEl.classList.remove("hidden");
   overlay.classList.add("hidden");
+  buildLevelButtons();
 }
 
 btnPlay.addEventListener("click", () => {
@@ -351,16 +387,20 @@ function spawnRipple(gx, gy, color, maxMult = 0.95) {
   });
 }
 
+function cloneBaseGrid() {
+  return baseGrid.map(row => [...row]);
+}
+
 function loadLevel(index) {
   currentLevelIndex = index;
   const lvl = LEVELS[index];
-  grid = lvl.grid.map(row => row.split(""));
+  levelMaxMoves = lvl.maxMoves;
+  baseGrid = lvl.grid.map(row => row.split(""));
+  grid = cloneBaseGrid();
   rows = grid.length;
   cols = grid[0].length;
 
-  tileSize = Math.min(56, Math.floor(580 / cols));
-  canvas.width = cols * tileSize;
-  canvas.height = rows * tileSize;
+  resizeCanvas();
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -374,22 +414,40 @@ function loadLevel(index) {
 
   shadows = [];
   visualShadows = [];
+  visualReverseShadows = [];
   particles = [];
   ripples = [];
 
   boardScale = 0.88;
   boardAlpha = 0;
   levelRevealProgress = 0;
+  playerFallScale = 1;
 
   levelCompleted = false;
+  playerFallen = false;
+  extraHintShown = false;
+  if (btnExtraHint) {
+    btnExtraHint.textContent = "💡 Հուշում";
+  }
   overlay.classList.add("hidden");
   levelHint.textContent = lvl.hint;
   startCycle(false);
   spawnRipple(startPos.x, startPos.y, "#4f8cff", 1.3);
 }
 
+function getReverseShadowPos(shadowPath, step) {
+  const revIdx = Math.max(0, shadowPath.length - 1 - step);
+  return shadowPath[revIdx];
+}
+
 function startCycle(saveCurrentAsShadow) {
   const lvl = LEVELS[currentLevelIndex];
+
+  grid = cloneBaseGrid();
+  crackedStepMap = {};
+  levelMaxMoves = lvl.maxMoves;
+  playerFallScale = 1;
+  playerFallen = false;
 
   if (saveCurrentAsShadow && currentPath.length > 1) {
     sfx.loop();
@@ -399,9 +457,13 @@ function startCycle(saveCurrentAsShadow) {
     if (shadows.length >= lvl.maxShadows) {
       shadows.shift();
       visualShadows.shift();
+      visualReverseShadows.shift();
     }
     shadows.push([...currentPath]);
     visualShadows.push({ x: startPos.x, y: startPos.y });
+
+    const lastPt = currentPath[currentPath.length - 1];
+    visualReverseShadows.push({ x: lastPt.x, y: lastPt.y });
   }
 
   playerPos = { ...startPos };
@@ -410,6 +472,13 @@ function startCycle(saveCurrentAsShadow) {
     vs.x = startPos.x;
     vs.y = startPos.y;
   });
+  shadows.forEach((sp, idx) => {
+    const endPt = sp[sp.length - 1];
+    if (visualReverseShadows[idx] && endPt) {
+      visualReverseShadows[idx].x = endPt.x;
+      visualReverseShadows[idx].y = endPt.y;
+    }
+  });
 
   currentPath = [{ ...startPos }];
   stepCount = 0;
@@ -417,23 +486,84 @@ function startCycle(saveCurrentAsShadow) {
   updateHUD();
 }
 
-function getActiveChannels() {
-  const active = { A: false, B: false, C: false };
+function rebuildCrackedTilesUpToStep(targetStep) {
+  crackedStepMap = {};
+  const lvl = LEVELS[currentLevelIndex];
+
+  for (let s = 1; s <= targetStep; s++) {
+    const entities = [];
+    if (currentPath[s]) entities.push(currentPath[s]);
+
+    shadows.forEach(sp => {
+      const pos = sp[Math.min(s, sp.length - 1)];
+      if (pos) entities.push(pos);
+      if (lvl.reverseEcho) {
+        const rpos = getReverseShadowPos(sp, s);
+        if (rpos) entities.push(rpos);
+      }
+    });
+
+    entities.forEach(ent => {
+      if (grid[ent.y]?.[ent.x] === "X") {
+        const key = `${ent.x},${ent.y}`;
+        if (crackedStepMap[key] === undefined) {
+          crackedStepMap[key] = s;
+        }
+      }
+    });
+  }
+}
+
+function undoStep() {
+  if (isInMenu || levelCompleted || playerFallen) return;
+  if (stepCount <= 0 || currentPath.length <= 1) return;
+
+  currentPath.pop();
+  stepCount--;
+
+  const previousPos = currentPath[currentPath.length - 1];
+  playerPos = { ...previousPos };
+  rebuildCrackedTilesUpToStep(stepCount);
+  prevActive = getActiveChannels();
+
+  sfx.undo();
+  spawnRipple(playerPos.x, playerPos.y, "#8b93b0", 0.75);
+  updateHUD();
+}
+
+function getAllEntitiesAtStep(step) {
+  const lvl = LEVELS[currentLevelIndex];
   const entities = [playerPos];
 
   for (const shadowPath of shadows) {
-    const pos = shadowPath[Math.min(stepCount, shadowPath.length - 1)];
+    const pos = shadowPath[Math.min(step, shadowPath.length - 1)];
     if (pos) entities.push(pos);
+
+    if (lvl.reverseEcho) {
+      const revPos = getReverseShadowPos(shadowPath, step);
+      if (revPos) entities.push(revPos);
+    }
   }
+  return entities;
+}
+
+function getActiveChannels() {
+  const active = { A: false, B: false, C: false };
+  const entities = getAllEntitiesAtStep(stepCount);
 
   for (const ent of entities) {
-    const cell = grid[ent.y][ent.x];
+    const cell = grid[ent.y]?.[ent.x];
     if (cell === "a") active.A = true;
     if (cell === "b") active.B = true;
     if (cell === "c") active.C = true;
   }
 
   return active;
+}
+
+function isCrackedBroken(x, y, atStep = stepCount) {
+  const key = `${x},${y}`;
+  return crackedStepMap[key] !== undefined && crackedStepMap[key] <= atStep;
 }
 
 function isWalkable(x, y, activeChannels) {
@@ -445,15 +575,52 @@ function isWalkable(x, y, activeChannels) {
   if (cell === "B" && !activeChannels.B) return false;
   if (cell === "C" && !activeChannels.C) return false;
 
-  if (cell === "1" && !activeChannels.A) return false;
-  if (cell === "2" && !activeChannels.B) return false;
-  if (cell === "3" && !activeChannels.C) return false;
-
   return true;
 }
 
+function isPitCell(x, y, activeChannels) {
+  const cell = grid[y][x];
+  if (cell === "O" || cell === "_") return true;
+  if (cell === "1" && !activeChannels.A) return true;
+  if (cell === "2" && !activeChannels.B) return true;
+  if (cell === "3" && !activeChannels.C) return true;
+  if (cell === "X" && isCrackedBroken(x, y, stepCount)) return true;
+  return false;
+}
+
+function getLinkedPortal(x, y) {
+  if (grid[y]?.[x] !== "P") return null;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c] === "P" && (c !== x || r !== y)) {
+        return { x: c, y: r };
+      }
+    }
+  }
+  return null;
+}
+
+function triggerFallInPit(reasonText = "Անդունդի վրայով անցնելու համար անհրաժեշտ է ակտիվ կամուրջ կամ չկոտրված սալիկ։") {
+  playerFallen = true;
+  sfx.fall();
+  shakeTime = 14;
+  spawnRipple(playerPos.x, playerPos.y, "#ff5c6c", 1.4);
+  spawnParticles(playerPos.x, playerPos.y, "#ff5c6c", 26, 1.0, 3.6);
+  updateHUD();
+  setTimeout(() => showFallOverlay(reasonText), 420);
+}
+
+function showFallOverlay(reasonText) {
+  overlay.classList.remove("hidden");
+  overlayTitle.textContent = "Դու ընկար փոսը";
+  overlayStars.textContent = "✕ ✕ ✕";
+  overlayText.textContent = reasonText;
+  overlayPar.textContent = "Սեղմիր R կամ կոճակը՝ մակարդակը նորից սկսելու համար";
+  overlayBtn.textContent = "Սկսել նորից (R)";
+}
+
 function handleAction(action) {
-  if (isInMenu || levelCompleted) return;
+  if (isInMenu || levelCompleted || playerFallen) return;
 
   const lvl = LEVELS[currentLevelIndex];
   let dx = 0;
@@ -483,7 +650,65 @@ function handleAction(action) {
     spawnParticles(playerPos.x + dx * 0.4, playerPos.y + dy * 0.4, "#ff5c6c", 8, 0.8, 2.2);
   }
 
+  if (grid[playerPos.y][playerPos.x] === "X") {
+    const key = `${playerPos.x},${playerPos.y}`;
+    if (crackedStepMap[key] === undefined) {
+      crackedStepMap[key] = stepCount;
+    }
+    sfx.crack();
+    spawnParticles(playerPos.x, playerPos.y, "#f97316", 18, 0.9, 3.0);
+    triggerFallInPit("Փխրուն սալիկը փլվեց հենց ոտքիդ տակ։ Սկսիր մակարդակը նորից։");
+    return;
+  }
+
+  const entitiesNow = getAllEntitiesAtStep(stepCount);
+  entitiesNow.forEach(ent => {
+    if (grid[ent.y]?.[ent.x] === "X") {
+      const key = `${ent.x},${ent.y}`;
+      if (crackedStepMap[key] === undefined) {
+        crackedStepMap[key] = stepCount;
+        sfx.crack();
+        spawnParticles(ent.x, ent.y, "#f97316", 10, 0.6, 2.0);
+      }
+    }
+  });
+
+  if (grid[playerPos.y][playerPos.x] === "+") {
+    grid[playerPos.y][playerPos.x] = ".";
+    levelMaxMoves += 3;
+    sfx.switchActivate();
+    spawnRipple(playerPos.x, playerPos.y, "#38bdf8", 1.25);
+    spawnParticles(playerPos.x, playerPos.y, "#38bdf8", 16);
+  }
+
+  const linkedPortal = getLinkedPortal(playerPos.x, playerPos.y);
+  if (linkedPortal) {
+    sfx.portal();
+    spawnRipple(playerPos.x, playerPos.y, "#22d3ee", 1.3);
+    spawnParticles(playerPos.x, playerPos.y, "#22d3ee", 16);
+
+    playerPos = { x: linkedPortal.x, y: linkedPortal.y };
+    visualPlayer = { x: linkedPortal.x, y: linkedPortal.y };
+
+    spawnRipple(playerPos.x, playerPos.y, "#a855f7", 1.3);
+    spawnParticles(playerPos.x, playerPos.y, "#a855f7", 16);
+  }
+
   currentPath.push({ ...playerPos });
+
+  if (lvl.reverseEcho) {
+    for (const shadowPath of shadows) {
+      const revPos = getReverseShadowPos(shadowPath, stepCount);
+      if (revPos && revPos.x === playerPos.x && revPos.y === playerPos.y) {
+        sfx.bump();
+        shakeTime = 14;
+        spawnRipple(playerPos.x, playerPos.y, REVERSE_COLOR, 1.35);
+        spawnParticles(playerPos.x, playerPos.y, REVERSE_COLOR, 22);
+        startCycle(true);
+        return;
+      }
+    }
+  }
 
   const finalActive = getActiveChannels();
   ["A", "B", "C"].forEach(ch => {
@@ -495,14 +720,8 @@ function handleAction(action) {
   });
   prevActive = finalActive;
 
-  const currentCell = grid[playerPos.y][playerPos.x];
-  if (
-    (currentCell === "1" && !finalActive.A) ||
-    (currentCell === "2" && !finalActive.B) ||
-    (currentCell === "3" && !finalActive.C)
-  ) {
-    shakeTime = 12;
-    startCycle(true);
+  if (isPitCell(playerPos.x, playerPos.y, finalActive)) {
+    triggerFallInPit();
     return;
   }
 
@@ -511,12 +730,16 @@ function handleAction(action) {
     sfx.win();
     spawnRipple(exitPos.x, exitPos.y, "#00e5a0", 1.8);
     spawnParticles(exitPos.x, exitPos.y, "#00e5a0", 34, 1.5, 4.5);
+
+    const earnedStars = calculateStars(lvl, stepCount, shadows.length);
+    saveLevelProgress(currentLevelIndex, earnedStars, stepCount, shadows.length);
+
     updateHUD();
-    setTimeout(showLevelComplete, 450);
+    setTimeout(() => showLevelComplete(earnedStars), 450);
     return;
   }
 
-  if (stepCount >= lvl.maxMoves) {
+  if (stepCount >= levelMaxMoves) {
     startCycle(true);
     return;
   }
@@ -524,21 +747,29 @@ function handleAction(action) {
   updateHUD();
 }
 
-function showLevelComplete() {
+function showLevelComplete(earnedStars = 3) {
+  const lvl = LEVELS[currentLevelIndex];
   overlay.classList.remove("hidden");
+  overlayStars.textContent = formatStars(earnedStars);
+  overlayPar.textContent = `Par․ ${lvl.parMoves} քայլ / ${lvl.parShadows} ստվեր`;
+
   if (currentLevelIndex < LEVELS.length - 1) {
     overlayTitle.textContent = "Մակարդակն անցած է";
-    overlayText.textContent = `Դու օգտագործեցիր ${shadows.length} ստվեր և ${stepCount} քայլ։`;
+    overlayText.textContent = `Ավարտեցիր ${shadows.length} ստվերով և ${stepCount} քայլով (${earnedStars}/3 ★)։`;
     overlayBtn.textContent = "Հաջորդ մակարդակ";
   } else {
-    overlayTitle.textContent = "Դեմոն ավարտված է";
-    overlayText.textContent = "Շնորհավորում եմ․ դու հաջողությամբ անցար բոլոր 5 մակարդակները։";
+    overlayTitle.textContent = `Բոլոր ${LEVELS.length} մակարդակներն անցած են`;
+    overlayText.textContent = `Շնորհավորում եմ․ ստացար ${earnedStars}/3 աստղ վերջին մակարդակում։`;
     overlayBtn.textContent = "Խաղալ սկզբից";
   }
 }
 
 overlayBtn.addEventListener("click", () => {
   sfx.levelStart();
+  if (playerFallen) {
+    loadLevel(currentLevelIndex);
+    return;
+  }
   if (currentLevelIndex < LEVELS.length - 1) {
     loadLevel(currentLevelIndex + 1);
   } else {
@@ -549,21 +780,29 @@ overlayBtn.addEventListener("click", () => {
 function updateHUD() {
   const lvl = LEVELS[currentLevelIndex];
   levelDisplay.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
-  movesDisplay.textContent = `${stepCount} / ${lvl.maxMoves}`;
+  movesDisplay.textContent = `${stepCount} / ${levelMaxMoves}`;
   shadowsDisplay.textContent = `${shadows.length} / ${lvl.maxShadows}`;
+  if (btnUndo) {
+    btnUndo.disabled = stepCount <= 0 || levelCompleted || playerFallen;
+  }
 }
 
 function updateAnimations() {
   const lerpSpeed = 0.25;
+  const lvl = LEVELS[currentLevelIndex];
 
   const dxPlayer = playerPos.x - visualPlayer.x;
   const dyPlayer = playerPos.y - visualPlayer.y;
-  if (Math.hypot(dxPlayer, dyPlayer) > 0.08 && Math.random() < 0.65) {
+  if (Math.hypot(dxPlayer, dyPlayer) > 0.08 && Math.random() < 0.65 && !playerFallen) {
     spawnTrailParticle(visualPlayer.x, visualPlayer.y, "#4f8cff", 3);
   }
 
   visualPlayer.x += dxPlayer * lerpSpeed;
   visualPlayer.y += dyPlayer * lerpSpeed;
+
+  if (playerFallen) {
+    playerFallScale += (0 - playerFallScale) * 0.16;
+  }
 
   shadows.forEach((shadowPath, idx) => {
     const target = shadowPath[Math.min(stepCount, shadowPath.length - 1)];
@@ -578,6 +817,19 @@ function updateAnimations() {
 
       visualShadows[idx].x += dxS * lerpSpeed;
       visualShadows[idx].y += dyS * lerpSpeed;
+    }
+
+    if (lvl && lvl.reverseEcho && visualReverseShadows[idx]) {
+      const revTarget = getReverseShadowPos(shadowPath, stepCount);
+      if (revTarget) {
+        const dxR = revTarget.x - visualReverseShadows[idx].x;
+        const dyR = revTarget.y - visualReverseShadows[idx].y;
+        if (Math.hypot(dxR, dyR) > 0.08 && Math.random() < 0.45) {
+          spawnTrailParticle(visualReverseShadows[idx].x, visualReverseShadows[idx].y, REVERSE_COLOR, 2.5);
+        }
+        visualReverseShadows[idx].x += dxR * lerpSpeed;
+        visualReverseShadows[idx].y += dyR * lerpSpeed;
+      }
     }
   });
 
@@ -605,6 +857,14 @@ function updateAnimations() {
   if (shakeTime > 0) shakeTime--;
 }
 
+function drawPitCell(x, y, tileSize) {
+  ctx.fillStyle = "#07080d";
+  ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+  ctx.strokeStyle = "rgba(255, 92, 108, 0.35)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+}
+
 function render(timestamp = 0) {
   updateAnimations();
   if (isInMenu) {
@@ -628,6 +888,7 @@ function render(timestamp = 0) {
   ctx.translate(-cxCenter, -cyCenter);
 
   const active = getActiveChannels();
+  const lvl = LEVELS[currentLevelIndex];
   const pulse = (Math.sin(timestamp * 0.005) + 1) * 0.5;
 
   for (let r = 0; r < rows; r++) {
@@ -656,6 +917,26 @@ function render(timestamp = 0) {
       if (cell === "#") {
         ctx.fillStyle = "#2c334d";
         ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+      } else if (cell === "O" || cell === "_") {
+        drawPitCell(x, y, tileSize);
+      } else if (cell === "X") {
+        const broken = isCrackedBroken(c, r, stepCount);
+        const crackedOnce = crackedStepMap[`${c},${r}`] !== undefined;
+        if (broken) {
+          drawPitCell(x, y, tileSize);
+        } else {
+          ctx.fillStyle = crackedOnce ? "rgba(249, 115, 22, 0.25)" : "rgba(249, 115, 22, 0.12)";
+          ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
+          ctx.strokeStyle = "#f97316";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x + 8, y + 8);
+          ctx.lineTo(tcx, tcy);
+          ctx.lineTo(x + tileSize - 8, y + 10);
+          ctx.moveTo(tcx, tcy);
+          ctx.lineTo(x + 12, y + tileSize - 8);
+          ctx.stroke();
+        }
       } else if (cell === "S") {
         ctx.strokeStyle = `rgba(79, 140, 255, ${0.35 + pulse * 0.25})`;
         ctx.lineWidth = 2;
@@ -666,6 +947,28 @@ function render(timestamp = 0) {
         ctx.strokeStyle = "#00e5a0";
         ctx.lineWidth = 2.5;
         ctx.strokeRect(x + 6, y + 6, tileSize - 12, tileSize - 12);
+      } else if (cell === "+") {
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        const sr = tileSize * (0.2 + pulse * 0.04);
+        ctx.moveTo(tcx, tcy - sr);
+        ctx.lineTo(tcx + sr, tcy);
+        ctx.lineTo(tcx, tcy + sr);
+        ctx.lineTo(tcx - sr, tcy);
+        ctx.closePath();
+        ctx.fill();
+      } else if (cell === "P") {
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(tcx, tcy, tileSize * (0.28 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#a855f7";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(tcx, tcy, tileSize * (0.16 + (1 - pulse) * 0.05), 0, Math.PI * 2);
+        ctx.stroke();
       } else if (cell === "a" || cell === "b" || cell === "c") {
         const ch = cell.toUpperCase();
         const isPressed = active[ch];
@@ -700,13 +1003,75 @@ function render(timestamp = 0) {
           ctx.globalAlpha *= 0.3 + pulse * 0.12;
           ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
         } else {
-          ctx.fillStyle = "#090a10";
-          ctx.fillRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+          drawPitCell(x, y, tileSize);
         }
       }
 
       ctx.restore();
     }
+  }
+
+  // Էներգետիկ կապերի գծեր (a->A/1, b->B/2, c->C/3)
+  ["a", "b", "c"].forEach(btnChar => {
+    const ch = btnChar.toUpperCase();
+    const bridgeChar = ch === "A" ? "1" : ch === "B" ? "2" : "3";
+    const isActive = active[ch];
+    const lineColor = CHANNEL_COLORS[ch];
+
+    const sources = [];
+    const targets = [];
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const cell = grid[r][c];
+        const cx = c * tileSize + tileSize / 2;
+        const cy = r * tileSize + tileSize / 2;
+        if (cell === btnChar) sources.push({ x: cx, y: cy });
+        if (cell === ch || cell === bridgeChar) targets.push({ x: cx, y: cy });
+      }
+    }
+
+    if (sources.length > 0 && targets.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = lineColor;
+      ctx.globalAlpha = isActive ? 0.55 + pulse * 0.2 : 0.14;
+      ctx.lineWidth = isActive ? 2.2 : 1.3;
+      ctx.setLineDash(isActive ? [] : [5, 5]);
+
+      sources.forEach(src => {
+        targets.forEach(tgt => {
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(tgt.x, src.y);
+          ctx.lineTo(tgt.x, tgt.y);
+          ctx.stroke();
+        });
+      });
+
+      ctx.restore();
+    }
+  });
+
+  // Պորտալների միջև կապի գիծ (P <-> P)
+  const portals = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c] === "P") {
+        portals.push({ x: c * tileSize + tileSize / 2, y: r * tileSize + tileSize / 2 });
+      }
+    }
+  }
+  if (portals.length === 2) {
+    ctx.save();
+    ctx.strokeStyle = "#22d3ee";
+    ctx.globalAlpha = 0.24 + pulse * 0.14;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 6]);
+    ctx.beginPath();
+    ctx.moveTo(portals[0].x, portals[0].y);
+    ctx.lineTo(portals[1].x, portals[1].y);
+    ctx.stroke();
+    ctx.restore();
   }
 
   ripples.forEach(r => {
@@ -740,11 +1105,24 @@ function render(timestamp = 0) {
     if (vs) {
       drawCharacter(vs.x, vs.y, color, 0.78, `S${idx + 1}`, pulse);
     }
+
+    if (lvl && lvl.reverseEcho && visualReverseShadows[idx]) {
+      const vrs = visualReverseShadows[idx];
+      drawCharacter(vrs.x, vrs.y, REVERSE_COLOR, 0.85, `R${idx + 1}`, pulse);
+    }
   });
 
   const playerAppear = Math.max(0, Math.min(1, (levelRevealProgress - (startPos.y + startPos.x) * 0.55) / 2.2));
-  if (playerAppear > 0.05) {
-    drawCharacter(visualPlayer.x, visualPlayer.y, "#4f8cff", playerAppear, "ԵՍ", pulse);
+  if (playerAppear > 0.05 && playerFallScale > 0.04) {
+    drawCharacter(
+      visualPlayer.x,
+      visualPlayer.y,
+      playerFallen ? "#ff5c6c" : "#4f8cff",
+      playerAppear * playerFallScale,
+      "ԵՍ",
+      pulse,
+      playerFallScale
+    );
   }
 
   particles.forEach(p => {
@@ -757,14 +1135,67 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
+  // Հատուկ Մթության ռեժիմ (fog: true մակարդակներում) — օպտիմիզացված առանց կախելու
+  if (lvl && lvl.fog && canvas.width > 0 && canvas.height > 0) {
+    if (fogCanvas.width !== canvas.width || fogCanvas.height !== canvas.height) {
+      fogCanvas.width = canvas.width;
+      fogCanvas.height = canvas.height;
+    }
+
+    fctx.globalCompositeOperation = "source-over";
+    fctx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+    fctx.fillStyle = "rgba(7, 9, 18, 0.9)";
+    fctx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
+
+    fctx.globalCompositeOperation = "destination-out";
+
+    const punchLight = (gx, gy, radiusTiles, strength = 1) => {
+      const lx = gx * tileSize + tileSize / 2;
+      const ly = gy * tileSize + tileSize / 2;
+      const rad = tileSize * radiusTiles;
+      const grad = fctx.createRadialGradient(lx, ly, rad * 0.15, lx, ly, rad);
+      grad.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
+      grad.addColorStop(0.65, `rgba(0, 0, 0, ${strength * 0.55})`);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      fctx.fillStyle = grad;
+      fctx.beginPath();
+      fctx.arc(lx, ly, rad, 0, Math.PI * 2);
+      fctx.fill();
+    };
+
+    if (!playerFallen) {
+      punchLight(visualPlayer.x, visualPlayer.y, 2.5, 1);
+    }
+
+    shadows.forEach((_, idx) => {
+      const vs = visualShadows[idx];
+      if (vs) punchLight(vs.x, vs.y, 2.3, 0.92);
+      if (lvl.reverseEcho && visualReverseShadows[idx]) {
+        const vrs = visualReverseShadows[idx];
+        punchLight(vrs.x, vrs.y, 1.8, 0.82);
+      }
+    });
+
+    punchLight(exitPos.x, exitPos.y, 1.25, 0.65);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (grid[r][c] === "P") {
+          punchLight(c, r, 1.25, 0.65);
+        }
+      }
+    }
+
+    ctx.drawImage(fogCanvas, 0, 0);
+  }
+
   ctx.restore();
   requestAnimationFrame(render);
 }
 
-function drawCharacter(gx, gy, color, alpha, label, pulse = 0.5) {
+function drawCharacter(gx, gy, color, alpha, label, pulse = 0.5, scaleMult = 1) {
   const cx = gx * tileSize + tileSize / 2;
   const cy = gy * tileSize + tileSize / 2;
-  const radius = tileSize * (0.31 + pulse * 0.015) * Math.min(1, 0.5 + alpha * 0.5);
+  const radius = tileSize * (0.31 + pulse * 0.015) * Math.min(1, 0.5 + alpha * 0.5) * scaleMult;
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -783,12 +1214,48 @@ function drawCharacter(gx, gy, color, alpha, label, pulse = 0.5) {
   ctx.stroke();
 
   ctx.fillStyle = "#ffffff";
-  ctx.font = `bold ${Math.floor(tileSize * 0.22)}px sans-serif`;
+  ctx.font = `bold ${Math.floor(tileSize * 0.22 * scaleMult)}px sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(label, cx, cy);
   ctx.restore();
 }
+
+let touchStartX = 0;
+let touchStartY = 0;
+let lastTapTime = 0;
+
+canvas.addEventListener("touchstart", (e) => {
+  if (isInMenu || !e.touches.length) return;
+  e.preventDefault();
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: false });
+
+canvas.addEventListener("touchend", (e) => {
+  if (isInMenu || !e.changedTouches.length) return;
+  e.preventDefault();
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  const threshold = 24;
+
+  if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) {
+    const now = Date.now();
+    if (now - lastTapTime < 280) {
+      handleAction("WAIT");
+      lastTapTime = 0;
+    } else {
+      lastTapTime = now;
+    }
+    return;
+  }
+
+  if (Math.abs(dx) > Math.abs(dy)) {
+    handleAction(dx > 0 ? "RIGHT" : "LEFT");
+  } else {
+    handleAction(dy > 0 ? "DOWN" : "UP");
+  }
+}, { passive: false });
 
 window.addEventListener("keydown", (e) => {
   if (isInMenu) return;
@@ -809,6 +1276,9 @@ window.addEventListener("keydown", (e) => {
   } else if (e.code === "Space") {
     e.preventDefault();
     handleAction("WAIT");
+  } else if (key === "z") {
+    e.preventDefault();
+    undoStep();
   } else if (key === "l") {
     startCycle(true);
   } else if (key === "r") {
@@ -817,6 +1287,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
+btnUndo.addEventListener("click", undoStep);
 document.getElementById("btn-loop").addEventListener("click", () => startCycle(true));
 document.getElementById("btn-reset").addEventListener("click", () => {
   sfx.levelStart();
@@ -829,7 +1300,127 @@ document.querySelectorAll(".pad-btn").forEach((btn) => {
   });
 });
 
+const VALID_CELLS = new Set(["#", ".", "S", "E", "a", "b", "c", "A", "B", "C", "1", "2", "3", "+", "X", "O", "_", "P"]);
+
+function validateAllLevels() {
+  const issues = [];
+
+  LEVELS.forEach((lvl, idx) => {
+    const num = idx + 1;
+    if (!Array.isArray(lvl.grid) || lvl.grid.length === 0) {
+      issues.push(`Մակարդակ ${num}․ grid-ը դատարկ է կամ սխալ ձևաչափով է։`);
+      return;
+    }
+
+    const rowLen = lvl.grid[0].length;
+    let sCount = 0;
+    let eCount = 0;
+    let pCount = 0;
+    let start = null;
+    let exit = null;
+    const portalCoords = [];
+
+    const buttons = { A: false, B: false, C: false };
+    const gates = { A: false, B: false, C: false };
+
+    lvl.grid.forEach((row, r) => {
+      if (row.length !== rowLen) {
+        issues.push(`Մակարդակ ${num}, տող ${r + 1}․ երկարությունը ${row.length} է (սպասվում էր ${rowLen})։`);
+      }
+
+      for (let c = 0; c < row.length; c++) {
+        const ch = row[c];
+        if (!VALID_CELLS.has(ch)) {
+          issues.push(`Մակարդակ ${num} (${r},${c})․ անհայտ նշան '${ch}'։`);
+        }
+        if (ch === "S") {
+          sCount++;
+          start = { x: c, y: r };
+        }
+        if (ch === "E") {
+          eCount++;
+          exit = { x: c, y: r };
+        }
+        if (ch === "P") {
+          pCount++;
+          portalCoords.push({ x: c, y: r });
+        }
+        if (ch === "a") buttons.A = true;
+        if (ch === "b") buttons.B = true;
+        if (ch === "c") buttons.C = true;
+        if (ch === "A" || ch === "1") gates.A = true;
+        if (ch === "B" || ch === "2") gates.B = true;
+        if (ch === "C" || ch === "3") gates.C = true;
+      }
+    });
+
+    if (sCount !== 1) issues.push(`Մակարդակ ${num}․ 'S' նշանների քանակը ${sCount} է (պետք է լինի 1)։`);
+    if (eCount !== 1) issues.push(`Մակարդակ ${num}․ 'E' նշանների քանակը ${eCount} է (պետք է լինի 1)։`);
+    if (pCount !== 0 && pCount !== 2) {
+      issues.push(`Մակարդակ ${num}․ 'P' պորտալների քանակը ${pCount} է (պետք է լինի 0 կամ 2)։`);
+    }
+
+    ["A", "B", "C"].forEach(ch => {
+      if (gates[ch] && !buttons[ch]) {
+        issues.push(`Մակարդակ ${num}․ կա '${ch}' դուռ/կամուրջ, բայց չկա համապատասխան '${ch.toLowerCase()}' կոճակ։`);
+      }
+    });
+
+    if (start && exit) {
+      const visited = new Set([`${start.x},${start.y}`]);
+      const queue = [start];
+      let reached = false;
+
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        if (cur.x === exit.x && cur.y === exit.y) {
+          reached = true;
+          break;
+        }
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (const [dx, dy] of dirs) {
+          const nx = cur.x + dx;
+          const ny = cur.y + dy;
+          const key = `${nx},${ny}`;
+          if (ny < 0 || ny >= lvl.grid.length || nx < 0 || nx >= lvl.grid[ny].length) continue;
+          if (visited.has(key)) continue;
+
+          const cell = lvl.grid[ny][nx];
+          if (cell === "#" || cell === "O" || cell === "_") continue;
+
+          visited.add(key);
+          queue.push({ x: nx, y: ny });
+
+          if (cell === "P" && portalCoords.length === 2) {
+            const other = portalCoords.find(p => p.x !== nx || p.y !== ny);
+            if (other) {
+              const oKey = `${other.x},${other.y}`;
+              if (!visited.has(oKey)) {
+                visited.add(oKey);
+                queue.push({ x: other.x, y: other.y });
+              }
+            }
+          }
+        }
+      }
+
+      if (!reached) {
+        issues.push(`Մակարդակ ${num}․ S-ից E տեսական ուղի չկա (ամբողջությամբ փակված է պատերով կամ փոսերով)։`);
+      }
+    }
+  });
+
+  if (issues.length === 0) {
+    console.log(`%c[Chrono-Shadow] Բոլոր ${LEVELS.length} մակարդակները հաջողությամբ անցան ավտոմատ ստուգումը։`, "color: #00e5a0; font-weight: bold;");
+  } else {
+    console.warn(`[Chrono-Shadow] Գտնվել է ${issues.length} խնդիր մակարդակներում.`);
+    issues.forEach(msg => console.warn(" - " + msg));
+  }
+  return issues;
+}
+
 // Մեկնարկ
+validateAllLevels();
 buildLevelButtons();
 loadLevel(0);
 requestAnimationFrame(render);

@@ -270,7 +270,9 @@ canvas {
   height: auto;
   border-radius: 8px;
   background: #131622;
+  touch-action: none;
 }
+
 
 .overlay {
   position: absolute;
@@ -360,3 +362,45 @@ canvas {
 .pad-btn.wait { grid-column: 2; grid-row: 2; color: var(--accent); }
 .pad-btn.right { grid-column: 3; grid-row: 2; }
 .pad-btn.down { grid-column: 2; grid-row: 3; }
+
+
+.progress-summary {
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.level-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 2px;
+}
+
+.level-choice-btn.completed {
+  border-color: rgba(0, 229, 160, 0.45);
+  background: rgba(0, 229, 160, 0.08);
+}
+
+.level-stars {
+  font-size: 0.68rem;
+  letter-spacing: 1px;
+  color: #fbbf24;
+  min-height: 12px;
+}
+
+.win-stars {
+  font-size: 1.7rem;
+  letter-spacing: 6px;
+  color: #fbbf24;
+  margin: 2px 0;
+}
+
+.par-info {
+  font-size: 0.78rem;
+  color: var(--muted);
+}

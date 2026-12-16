@@ -1,0 +1,246 @@
+/* =========================================================
+   Responsive / Mobile Media Queries (Chrono-Shadow)
+   ========================================================= */
+
+/* 1. Պլանշետներ և փոքր նոթբուքեր (մինչև 768px) */
+@media (max-width: 768px) {
+    body {
+        padding: 8px;
+        align-items: flex-start;
+    }
+
+    .game-wrapper {
+        max-width: 100%;
+        gap: 10px;
+    }
+
+    #game-screen {
+        gap: 10px;
+    }
+
+    .hud {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .board-container {
+        padding: 8px;
+    }
+}
+
+/* 2. Ստանդարտ սմարթֆոններ (մինչև 540px) */
+@media (max-width: 540px) {
+    body {
+        padding: 6px;
+    }
+
+    /* Մենյուի հարմարեցում */
+    .menu-card {
+        padding: 20px 14px;
+        gap: 12px;
+        border-radius: 14px;
+    }
+
+    .menu-card h1 {
+        font-size: 1.35rem;
+    }
+
+    .menu-desc {
+        font-size: 0.85rem;
+    }
+
+    .menu-actions {
+        max-width: 100%;
+    }
+
+    .level-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 6px;
+    }
+
+    .level-choice-btn {
+        padding: 9px 0;
+        font-size: 0.88rem;
+    }
+
+    .rules-list {
+        font-size: 0.8rem;
+        gap: 6px;
+    }
+
+    /* HUD-ի կոմպակտ դասավորություն */
+    .hud {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .title-block {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+
+    .title-block h1 {
+        font-size: 0.98rem;
+    }
+
+    .stats {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .stat-box {
+        flex: 1;
+        min-width: 0;
+        padding: 5px 6px;
+    }
+
+    .stat-label {
+        font-size: 0.62rem;
+    }
+
+    .stat-value {
+        font-size: 0.86rem;
+    }
+
+    .actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+    }
+
+    .actions .btn {
+        padding: 8px 4px;
+        font-size: 0.76rem;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* Խաղադաշտ և հուշում */
+    .board-container {
+        padding: 6px;
+        border-radius: 12px;
+    }
+
+    .hint {
+        font-size: 0.78rem;
+        padding: 8px 10px;
+        line-height: 1.35;
+    }
+
+    /* Հպումային D-Pad կոճակներ */
+    .dpad {
+        grid-template-columns: repeat(3, 56px);
+        grid-template-rows: repeat(3, 50px);
+        gap: 6px;
+    }
+
+    .pad-btn {
+        font-size: 1.15rem;
+        border-radius: 10px;
+    }
+
+    /* Հաղթանակի պատուհան */
+    .overlay-card {
+        padding: 18px 16px;
+        max-width: 92%;
+        gap: 10px;
+    }
+
+    .overlay-card h2 {
+        font-size: 1.15rem;
+    }
+
+    .overlay-card p {
+        font-size: 0.84rem;
+    }
+}
+
+/* 3. Շատ փոքր էկրաններ (iPhone SE, Galaxy Mini և այլն՝ մինչև 380px) */
+@media (max-width: 380px) {
+    .menu-card h1 {
+        font-size: 1.2rem;
+    }
+
+    .actions .btn {
+        font-size: 0.7rem;
+        padding: 7px 2px;
+    }
+
+    .stat-label {
+        font-size: 0.58rem;
+    }
+
+    .stat-value {
+        font-size: 0.8rem;
+    }
+
+    .hint {
+        font-size: 0.74rem;
+        padding: 6px 8px;
+    }
+
+    .dpad {
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 44px);
+        gap: 5px;
+    }
+}
+
+/* 4. Հեռախոսի հորիզոնական դիրք (Landscape, ցածր բարձրություն՝ մինչև 500px) */
+@media (max-height: 500px) and (orientation: landscape) {
+    body {
+        padding: 4px 8px;
+        align-items: center;
+    }
+
+    .game-wrapper {
+        max-width: 100%;
+        gap: 6px;
+    }
+
+    #game-screen {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto 1fr;
+        gap: 6px 10px;
+        align-items: center;
+    }
+
+    .hud {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        padding: 6px 10px;
+    }
+
+    .title-block .subtitle {
+        display: none;
+    }
+
+    .board-container {
+        grid-column: 1;
+        grid-row: 2;
+        padding: 4px;
+    }
+
+    .controls-area {
+        grid-column: 2;
+        grid-row: 2;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    .hint {
+        display: none;
+    }
+
+    .dpad {
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(3, 44px);
+        gap: 4px;
+    }
+}

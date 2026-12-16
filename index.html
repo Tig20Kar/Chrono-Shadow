@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="hy">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ժամանակի Կրկնօրինակ | Chrono-Shadow</title>
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="media.css" />
 </head>
+
 <body>
   <div class="game-wrapper">
     <!-- Գլխավոր Մենյու -->
@@ -14,8 +17,10 @@
         <span class="menu-badge">CHRONO-SHADOW</span>
         <h1>Ժամանակի Կրկնօրինակ</h1>
         <p class="menu-desc">
-          Համագործակցիր քո անցյալի ստվերների հետ՝ բացելու դռներն ու կամուրջները և հասնելու ելքին։
+          Համագործակցիր քո անցյալի ստվերների հետ, հավաքիր ժամանակի բեկորներ, շրջանցիր փոսերն ու հակաստվերները և հասիր
+          ելքին։
         </p>
+
 
         <div class="menu-actions">
           <button id="btn-play" class="btn primary menu-btn-main">Սկսել խաղը</button>
@@ -31,12 +36,23 @@
         <div id="rules-panel" class="sub-panel hidden">
           <h3>Ինչպես խաղալ</h3>
           <ul class="rules-list">
-            <li><strong>Շարժում․</strong> WASD կամ սլաքներ (կամ էկրանի կոճակներ)։</li>
-            <li><strong>Սպասել (Space / ●)․</strong> Մնալ նույն տեղում՝ ստվերի ժամանակը համաժամեցնելու համար։</li>
-            <li><strong>Նոր ցիկլ (L)․</strong> Պահպանել ընթացիկ ուղին որպես ստվեր և սկսել նորից։</li>
-            <li><strong>Կոճակ, դուռ, կամուրջ․</strong> Կանգնիր գունավոր կոճակի վրա՝ նույն գույնի դուռը բացելու կամ կամուրջը միացնելու համար։</li>
+            <li><strong>Շարժում․</strong> WASD կամ սլաքներ (կամ էկրանի կոճակներ / Swipe)։</li>
+            <li><strong>Սպասել (Space / ●)․</strong> Մնալ տեղում՝ ստվերների հետ ժամանակը համաժամեցնելու համար։</li>
+            <li><strong>Հետ (Z)․</strong> Վերադառնալ 1 քայլ հետ ընթացիկ ցիկլում։</li>
+            <li><strong>Նոր ցիկլ (L)․</strong> Պահպանել ընթացիկ ուղին որպես ստվեր և սկսել նոր ցիկլ։</li>
+            <li><strong>Կոճակ, դուռ, կամուրջ․</strong> Կանգնիր գունավոր կոճակի (<code>a, b, c</code>) վրա՝ նույն ալիքի
+              դուռը (<code>A, B, C</code>) բացելու կամ կամուրջը (<code>1, 2, 3</code>) միացնելու համար։</li>
+            <li><strong>Ժամանակի բեկոր (<code>+</code>)․</strong> Տալիս է <code>+3</code> լրացուցիչ քայլ ընթացիկ
+              մակարդակում։</li>
+            <li><strong>Փխրուն սալիկ (<code>X</code>) և Փոս (<code>O</code>)․</strong> Փոս ընկնելիս կամ <code>X</code>
+              սալիկի փլվելուց հետո անհրաժեշտ է սկսել մակարդակը նորից (<code>R</code>)։</li>
+            <li><strong>Հակաստվեր (<code>R1, R2...</code>)․</strong> Կարմիր ստվեր, որը շարժվում է հակառակ ուղղությամբ՝
+              բախվելուց ընդհատելով ցիկլը։</li>
+            <li><strong>⚡ Պարադոքս ռեժիմ․</strong> Հատուկ մարտահրավեր, որտեղ ստվերների հետ ցանկացած հատում բերում է
+              պարադոքսի։</li>
           </ul>
         </div>
+
       </div>
     </section>
 
@@ -51,7 +67,7 @@
         <div class="stats">
           <div class="stat-box">
             <span class="stat-label">Մակարդակ</span>
-            <span id="level-display" class="stat-value">1 / 5</span>
+            <span id="level-display" class="stat-value">1 / 10</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Քայլեր</span>
@@ -59,12 +75,13 @@
           </div>
           <div class="stat-box">
             <span class="stat-label">Ստվերներ</span>
-            <span id="shadows-display" class="stat-value">0 / 2</span>
+            <span id="shadows-display" class="stat-value">0 / 1</span>
           </div>
         </div>
 
         <div class="actions">
           <button id="btn-menu" class="btn secondary" title="Վերադառնալ մենյու">Մենյու</button>
+          <button id="btn-undo" class="btn secondary" title="1 քայլ հետ (Z)" disabled>Հետ (Z)</button>
           <button id="btn-loop" class="btn secondary" title="Ավարտել ցիկլը հիմա (L)">Ցիկլ (L)</button>
           <button id="btn-reset" class="btn danger" title="Սկսել նորից (R)">Նորից (R)</button>
         </div>
@@ -76,7 +93,9 @@
         <div id="overlay" class="overlay hidden">
           <div class="overlay-card">
             <h2 id="overlay-title">Մակարդակն անցած է</h2>
+            <div id="overlay-stars" class="win-stars">★★★</div>
             <p id="overlay-text">Հիանալի համագործակցություն քո ստվերների հետ։</p>
+            <span id="overlay-par" class="par-info">Par․ 10 քայլ / 1 ստվեր</span>
             <button id="overlay-btn" class="btn primary">Հաջորդ մակարդակ</button>
           </div>
         </div>
@@ -100,6 +119,8 @@
     </div>
   </div>
 
+  <script src="levels.js"></script>
   <script src="game.js"></script>
 </body>
+
 </html>
