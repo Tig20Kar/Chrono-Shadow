@@ -404,3 +404,12 @@ canvas {
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+
+/* Լրացուցիչ հուշում և մակարդակների հասանելիության վիճակներ */
+.hint-row { display: flex; align-items: stretch; gap: 10px; width: 100%; }
+.hint-row .hint { flex: 1; min-width: 0; }
+.hint-button { flex: 0 0 auto; align-self: stretch; white-space: nowrap; }
+.level-choice-btn:disabled, .level-choice-btn.locked { opacity: .42; cursor: not-allowed; filter: grayscale(.7); }
+.board-container { max-width: 100%; overflow: auto; }
+canvas { max-width: 100%; max-height: calc(100dvh - 250px); object-fit: contain; }

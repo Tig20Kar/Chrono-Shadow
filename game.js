@@ -249,11 +249,11 @@ let prevActive = { A: false, B: false, C: false };
 
 function computeTileSize() {
   if (!cols || !rows) return 54;
-  const maxWidth = Math.min(580, window.innerWidth - 48);
-  const maxHeight = Math.max(220, window.innerHeight - 360);
+  const maxWidth = Math.max(160, Math.min(580, window.innerWidth - 40));
+  const maxHeight = Math.max(120, window.innerHeight - 300);
   const byWidth = Math.floor(maxWidth / cols);
   const byHeight = Math.floor(maxHeight / rows);
-  return Math.max(24, Math.min(56, byWidth, byHeight));
+  return Math.max(12, Math.min(56, byWidth, byHeight));
 }
 
 function resizeCanvas() {
@@ -296,12 +296,18 @@ function buildLevelButtons() {
   levelSelectPanel.insertBefore(summaryEl, levelButtonsContainer);
 
   levelButtonsContainer.innerHTML = "";
+  const completedIndexes = Object.keys(progressData).map(Number).filter(i => (progressData[i]?.stars || 0) > 0);
+  const highestCompleted = completedIndexes.length ? Math.max(...completedIndexes) : -1;
+  const unlockedThrough = Math.min(LEVELS.length - 1, highestCompleted + 1);
   LEVELS.forEach((_, idx) => {
     const earned = progressData[idx]?.stars || 0;
+    const locked = idx > unlockedThrough;
     const btn = document.createElement("button");
-    btn.className = `level-choice-btn${earned > 0 ? " completed" : ""}`;
-    btn.innerHTML = `<span>${idx + 1}</span><span class="level-stars">${earned > 0 ? formatStars(earned) : "· · ·"}</span>`;
-    btn.addEventListener("click", () => {
+    btn.className = `level-choice-btn${earned > 0 ? " completed" : ""}${locked ? " locked" : ""}`;
+    btn.disabled = locked;
+    btn.setAttribute("aria-label", locked ? `Մակարդակ ${idx + 1}՝ փակ է` : `Բացել մակարդակ ${idx + 1}`);
+    btn.innerHTML = `<span>${locked ? "🔒" : idx + 1}</span><span class="level-stars">${earned > 0 ? formatStars(earned) : (locked ? "Փակ" : "· · ·")}</span>`;
+    if (!locked) btn.addEventListener("click", () => {
       sfx.levelStart();
       openGameAtLevel(idx);
     });
@@ -563,7 +569,7 @@ function getActiveChannels() {
 
 function isCrackedBroken(x, y, atStep = stepCount) {
   const key = `${x},${y}`;
-  return crackedStepMap[key] !== undefined && crackedStepMap[key] <= atStep;
+  return crackedStepMap[key] !== undefined && crackedStepMap[key] < atStep;
 }
 
 function isWalkable(x, y, activeChannels) {
@@ -650,17 +656,6 @@ function handleAction(action) {
     spawnParticles(playerPos.x + dx * 0.4, playerPos.y + dy * 0.4, "#ff5c6c", 8, 0.8, 2.2);
   }
 
-  if (grid[playerPos.y][playerPos.x] === "X") {
-    const key = `${playerPos.x},${playerPos.y}`;
-    if (crackedStepMap[key] === undefined) {
-      crackedStepMap[key] = stepCount;
-    }
-    sfx.crack();
-    spawnParticles(playerPos.x, playerPos.y, "#f97316", 18, 0.9, 3.0);
-    triggerFallInPit("Փխրուն սալիկը փլվեց հենց ոտքիդ տակ։ Սկսիր մակարդակը նորից։");
-    return;
-  }
-
   const entitiesNow = getAllEntitiesAtStep(stepCount);
   entitiesNow.forEach(ent => {
     if (grid[ent.y]?.[ent.x] === "X") {
@@ -695,6 +690,29 @@ function handleAction(action) {
   }
 
   currentPath.push({ ...playerPos });
+
+  // Պարադոքս ռեժիմ․ խաղացողը չի կարող զբաղեցնել կամ հատել ստվերի նույն վանդակը։
+  if (lvl.paradox) {
+    const previousPlayer = currentPath.length > 1 ? currentPath[currentPath.length - 2] : startPos;
+    for (const shadowPath of shadows) {
+      const shadowNow = shadowPath[Math.min(stepCount, shadowPath.length - 1)];
+      const shadowBefore = shadowPath[Math.min(Math.max(0, stepCount - 1), shadowPath.length - 1)];
+      const sameTile = shadowNow && shadowNow.x === playerPos.x && shadowNow.y === playerPos.y;
+      const crossed = shadowNow && shadowBefore && previousPlayer &&
+        shadowBefore.x === playerPos.x && shadowBefore.y === playerPos.y &&
+        shadowNow.x === previousPlayer.x && shadowNow.y === previousPlayer.y;
+      const reverseNow = lvl.reverseEcho ? getReverseShadowPos(shadowPath, stepCount) : null;
+      const reverseBefore = lvl.reverseEcho ? getReverseShadowPos(shadowPath, Math.max(0, stepCount - 1)) : null;
+      const reverseSame = reverseNow && reverseNow.x === playerPos.x && reverseNow.y === playerPos.y;
+      const reverseCrossed = reverseNow && reverseBefore && previousPlayer &&
+        reverseBefore.x === playerPos.x && reverseBefore.y === playerPos.y &&
+        reverseNow.x === previousPlayer.x && reverseNow.y === previousPlayer.y;
+      if (sameTile || crossed || reverseSame || reverseCrossed) {
+        triggerFallInPit("Պարադոքս․ խաղացողի և ստվերի ուղիները հատվեցին։ Փորձիր փոխել քայլերի հերթականությունը։");
+        return;
+      }
+    }
+  }
 
   if (lvl.reverseEcho) {
     for (const shadowPath of shadows) {
@@ -1155,18 +1173,32 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
-  // Հատուկ Մթության ռեժիմ (fog: true մակարդակներում) — ամբողջական մութ շերտ՝ առանց լույսի աղբյուրների
+  // Մթության շերտ․ խաղացողն ու բոլոր ստվերները լուսավորում են իրենց շրջակայքը։
   if (lvl && lvl.fog && canvas.width > 0 && canvas.height > 0) {
     if (fogCanvas.width !== canvas.width || fogCanvas.height !== canvas.height) {
       fogCanvas.width = canvas.width;
       fogCanvas.height = canvas.height;
     }
-
     fctx.globalCompositeOperation = "source-over";
     fctx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
     fctx.fillStyle = "rgba(7, 9, 18, 0.94)";
     fctx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
-
+    fctx.globalCompositeOperation = "destination-out";
+    const revealLight = (gx, gy, radius) => {
+      const x = gx * tileSize + tileSize / 2;
+      const y = gy * tileSize + tileSize / 2;
+      const gradient = fctx.createRadialGradient(x, y, tileSize * 0.25, x, y, radius);
+      gradient.addColorStop(0, "rgba(0,0,0,1)");
+      gradient.addColorStop(0.72, "rgba(0,0,0,0.82)");
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
+      fctx.fillStyle = gradient;
+      fctx.beginPath();
+      fctx.arc(x, y, radius, 0, Math.PI * 2);
+      fctx.fill();
+    };
+    revealLight(visualPlayer.x, visualPlayer.y, tileSize * 3.1);
+    visualShadows.forEach(pos => revealLight(pos.x, pos.y, tileSize * 2.7));
+    visualReverseShadows.forEach(pos => revealLight(pos.x, pos.y, tileSize * 2.1));
     ctx.drawImage(fogCanvas, 0, 0);
   }
 

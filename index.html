@@ -44,12 +44,10 @@
               դուռը (<code>A, B, C</code>) բացելու կամ կամուրջը (<code>1, 2, 3</code>) միացնելու համար։</li>
             <li><strong>Ժամանակի բեկոր (<code>+</code>)․</strong> Տալիս է <code>+3</code> լրացուցիչ քայլ ընթացիկ
               մակարդակում։</li>
-            <li><strong>Փխրուն սալիկ (<code>X</code>) և Փոս (<code>O</code>)․</strong> Փոս ընկնելիս կամ <code>X</code>
-              սալիկի փլվելուց հետո անհրաժեշտ է սկսել մակարդակը նորից (<code>R</code>)։</li>
+            <li><strong>Փխրուն սալիկ (<code>X</code>) և Փոս (<code>O</code>)․</strong> <code>X</code>-ի վրայով մեկ անգամ անցնելը անվտանգ է, բայց հաջորդ քայլից այն փլվում է։ <code>O</code>-ն անմիջապես փոս է։</li>
             <li><strong>Հակաստվեր (<code>R1, R2...</code>)․</strong> Կարմիր ստվեր, որը շարժվում է հակառակ ուղղությամբ՝
               բախվելուց ընդհատելով ցիկլը։</li>
-            <li><strong>⚡ Պարադոքս ռեժիմ․</strong> Հատուկ մարտահրավեր, որտեղ ստվերների հետ ցանկացած հատում բերում է
-              պարադոքսի։</li>
+            <li><strong>⚡ Պարադոքս ռեժիմ․</strong> Նշված մակարդակներում խաղացողի և ստվերի նույն վանդակում հայտնվելը կամ ուղիների հատումը ավարտում է փորձը։</li>
           </ul>
         </div>
 
@@ -102,9 +100,12 @@
       </main>
 
       <footer class="controls-area">
-        <p class="hint" id="level-hint">
-          Կանգնիր կոճակի վրա և սպասիր (Space), որպեսզի քո հաջորդ ստվերը պահի դուռը բաց։
-        </p>
+        <div class="hint-row">
+          <p class="hint" id="level-hint">
+            Կանգնիր կոճակի վրա և սպասիր (Space), որպեսզի քո հաջորդ ստվերը պահի դուռը բաց։
+          </p>
+          <button id="btn-extra-hint" class="btn secondary hint-button" type="button">💡 Հուշում</button>
+        </div>
 
         <div class="touch-controls">
           <div class="dpad">

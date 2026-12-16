@@ -244,3 +244,14 @@
         gap: 4px;
     }
 }
+
+@media (max-width: 540px) {
+  .hint-row { flex-direction: column; gap: 6px; }
+  .hint-button { width: 100%; min-height: 40px; }
+  .board-container { max-width: calc(100vw - 12px); }
+  canvas { max-width: calc(100vw - 36px); max-height: 55dvh; }
+}
+@media (max-width: 380px) {
+  .hint-row .hint { margin: 0; }
+  canvas { max-width: calc(100vw - 28px); max-height: 50dvh; }
+}
