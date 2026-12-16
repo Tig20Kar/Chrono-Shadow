@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ժամանակի Կրկնօրինակ | Chrono-Shadow</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-wrapper">
+    <!-- Գլխավոր Մենյու -->
+    <section id="main-menu" class="menu-screen">
+      <div class="menu-card">
+        <span class="menu-badge">CHRONO-SHADOW</span>
+        <h1>Ժամանակի Կրկնօրինակ</h1>
+        <p class="menu-desc">
+          Համագործակցիր քո անցյալի ստվերների հետ՝ բացելու դռներն ու կամուրջները և հասնելու ելքին։
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="btn primary menu-btn-main">Սկսել խաղը</button>
+          <button id="btn-toggle-levels" class="btn secondary">Ընտրել մակարդակ</button>
+          <button id="btn-toggle-rules" class="btn secondary">Կանոններ</button>
+        </div>
+
+        <div id="level-select-panel" class="sub-panel hidden">
+          <h3>Մակարդակներ</h3>
+          <div id="level-buttons" class="level-grid"></div>
+        </div>
+
+        <div id="rules-panel" class="sub-panel hidden">
+          <h3>Ինչպես խաղալ</h3>
+          <ul class="rules-list">
+            <li><strong>Շարժում․</strong> WASD կամ սլաքներ (կամ էկրանի կոճակներ)։</li>
+            <li><strong>Սպասել (Space / ●)․</strong> Մնալ նույն տեղում՝ ստվերի ժամանակը համաժամեցնելու համար։</li>
+            <li><strong>Նոր ցիկլ (L)․</strong> Պահպանել ընթացիկ ուղին որպես ստվեր և սկսել նորից։</li>
+            <li><strong>Կոճակ, դուռ, կամուրջ․</strong> Կանգնիր գունավոր կոճակի վրա՝ նույն գույնի դուռը բացելու կամ կամուրջը միացնելու համար։</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Խաղի Էկրան -->
+    <div id="game-screen" class="hidden">
+      <header class="hud">
+        <div class="title-block">
+          <h1>Ժամանակի Կրկնօրինակ</h1>
+          <span class="subtitle">CHRONO-SHADOW</span>
+        </div>
+
+        <div class="stats">
+          <div class="stat-box">
+            <span class="stat-label">Մակարդակ</span>
+            <span id="level-display" class="stat-value">1 / 5</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Քայլեր</span>
+            <span id="moves-display" class="stat-value">0 / 12</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Ստվերներ</span>
+            <span id="shadows-display" class="stat-value">0 / 2</span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="btn-menu" class="btn secondary" title="Վերադառնալ մենյու">Մենյու</button>
+          <button id="btn-loop" class="btn secondary" title="Ավարտել ցիկլը հիմա (L)">Ցիկլ (L)</button>
+          <button id="btn-reset" class="btn danger" title="Սկսել նորից (R)">Նորից (R)</button>
+        </div>
+      </header>
+
+      <main class="board-container">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="overlay" class="overlay hidden">
+          <div class="overlay-card">
+            <h2 id="overlay-title">Մակարդակն անցած է</h2>
+            <p id="overlay-text">Հիանալի համագործակցություն քո ստվերների հետ։</p>
+            <button id="overlay-btn" class="btn primary">Հաջորդ մակարդակ</button>
+          </div>
+        </div>
+      </main>
+
+      <footer class="controls-area">
+        <p class="hint" id="level-hint">
+          Կանգնիր կոճակի վրա և սպասիր (Space), որպեսզի քո հաջորդ ստվերը պահի դուռը բաց։
+        </p>
+
+        <div class="touch-controls">
+          <div class="dpad">
+            <button class="pad-btn up" data-action="UP">▲</button>
+            <button class="pad-btn left" data-action="LEFT">◀</button>
+            <button class="pad-btn wait" data-action="WAIT">●</button>
+            <button class="pad-btn right" data-action="RIGHT">▶</button>
+            <button class="pad-btn down" data-action="DOWN">▼</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
