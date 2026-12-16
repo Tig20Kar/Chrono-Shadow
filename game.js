@@ -143,7 +143,7 @@ function buildExtraHint(lvl) {
     parts.push("հաշվարկիր կարմիր հակաստվերի հակառակ շարժումը");
   }
   if (lvl.fog) {
-    parts.push("թող ստվերները լուսավորեն մութ հատվածները");
+    parts.push("մութ շերտի տակ նախապես հիշիր դաշտի կառուցվածքն ու կոճակների դիրքը");
   }
   if (parts.length === 0) {
     return "Փորձիր քայլերը հաշվարկել այնպես, որ ստվերդ կանգնի կոճակին հենց այն պահին, երբ դու մոտենաս դռանը/կամրջին։";
@@ -890,7 +890,9 @@ function render(timestamp = 0) {
   const active = getActiveChannels();
   const lvl = LEVELS[currentLevelIndex];
   const pulse = (Math.sin(timestamp * 0.005) + 1) * 0.5;
+  const wave = Math.sin(timestamp * 0.007);
 
+  // Բոլոր առարկաների անիմացիաները՝ առանց լույսի արտացոլման (shadowBlur չկա առարկաների վրա)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const tileFactor = Math.max(0, Math.min(1, (levelRevealProgress - (r + c) * 0.55) / 2.2));
@@ -929,28 +931,41 @@ function render(timestamp = 0) {
           ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
           ctx.strokeStyle = "#f97316";
           ctx.lineWidth = 1.6;
+          const jitter = wave * 1.2;
           ctx.beginPath();
           ctx.moveTo(x + 8, y + 8);
-          ctx.lineTo(tcx, tcy);
+          ctx.lineTo(tcx + jitter, tcy - jitter * 0.5);
           ctx.lineTo(x + tileSize - 8, y + 10);
-          ctx.moveTo(tcx, tcy);
+          ctx.moveTo(tcx + jitter, tcy - jitter * 0.5);
           ctx.lineTo(x + 12, y + tileSize - 8);
           ctx.stroke();
         }
       } else if (cell === "S") {
-        ctx.strokeStyle = `rgba(79, 140, 255, ${0.35 + pulse * 0.25})`;
+        const sInset = 8 + pulse * 1.5;
+        ctx.strokeStyle = "rgba(79, 140, 255, 0.55)";
         ctx.lineWidth = 2;
-        ctx.strokeRect(x + 8, y + 8, tileSize - 16, tileSize - 16);
+        ctx.strokeRect(x + sInset, y + sInset, tileSize - sInset * 2, tileSize - sInset * 2);
       } else if (cell === "E") {
-        ctx.fillStyle = `rgba(0, 229, 160, ${0.12 + pulse * 0.16})`;
+        ctx.fillStyle = "rgba(0, 229, 160, 0.15)";
         ctx.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
+
         ctx.strokeStyle = "#00e5a0";
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 2.4;
         ctx.strokeRect(x + 6, y + 6, tileSize - 12, tileSize - 12);
+
+        const inset = tileSize * (0.24 + pulse * 0.045);
+        ctx.strokeStyle = "rgba(0, 229, 160, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(x + inset, y + inset, tileSize - inset * 2, tileSize - inset * 2);
+
+        ctx.fillStyle = "rgba(0, 229, 160, 0.85)";
+        ctx.beginPath();
+        ctx.arc(tcx, tcy, tileSize * (0.06 + pulse * 0.025), 0, Math.PI * 2);
+        ctx.fill();
       } else if (cell === "+") {
         ctx.fillStyle = "#38bdf8";
         ctx.beginPath();
-        const sr = tileSize * (0.2 + pulse * 0.04);
+        const sr = tileSize * (0.19 + pulse * 0.04);
         ctx.moveTo(tcx, tcy - sr);
         ctx.lineTo(tcx + sr, tcy);
         ctx.lineTo(tcx, tcy + sr);
@@ -961,13 +976,13 @@ function render(timestamp = 0) {
         ctx.strokeStyle = "#22d3ee";
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(tcx, tcy, tileSize * (0.28 + pulse * 0.05), 0, Math.PI * 2);
+        ctx.arc(tcx, tcy, tileSize * (0.28 + pulse * 0.04), 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.strokeStyle = "#a855f7";
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.arc(tcx, tcy, tileSize * (0.16 + (1 - pulse) * 0.05), 0, Math.PI * 2);
+        ctx.arc(tcx, tcy, tileSize * (0.16 + (1 - pulse) * 0.045), 0, Math.PI * 2);
         ctx.stroke();
       } else if (cell === "a" || cell === "b" || cell === "c") {
         const ch = cell.toUpperCase();
@@ -975,9 +990,9 @@ function render(timestamp = 0) {
         ctx.fillStyle = CHANNEL_COLORS[ch];
         ctx.beginPath();
         ctx.arc(
-          x + tileSize / 2,
-          y + tileSize / 2,
-          isPressed ? tileSize * 0.2 : tileSize * (0.26 + pulse * 0.03),
+          tcx,
+          tcy,
+          isPressed ? tileSize * (0.19 + pulse * 0.02) : tileSize * (0.25 + pulse * 0.035),
           0,
           Math.PI * 2
         );
@@ -988,11 +1003,12 @@ function render(timestamp = 0) {
         ctx.lineWidth = 2;
         if (isOpen) {
           ctx.setLineDash([4, 4]);
+          ctx.lineDashOffset = -timestamp * 0.015;
           ctx.strokeRect(x + 6, y + 6, tileSize - 12, tileSize - 12);
           ctx.setLineDash([]);
         } else {
           ctx.fillStyle = CHANNEL_COLORS[cell];
-          ctx.globalAlpha *= 0.72 + pulse * 0.12;
+          ctx.globalAlpha *= 0.74 + pulse * 0.08;
           ctx.fillRect(x + 4, y + 4, tileSize - 8, tileSize - 8);
         }
       } else if (cell === "1" || cell === "2" || cell === "3") {
@@ -1000,7 +1016,7 @@ function render(timestamp = 0) {
         const isActive = active[ch];
         if (isActive) {
           ctx.fillStyle = CHANNEL_COLORS[ch];
-          ctx.globalAlpha *= 0.3 + pulse * 0.12;
+          ctx.globalAlpha *= 0.3 + pulse * 0.1;
           ctx.fillRect(x + 3, y + 3, tileSize - 6, tileSize - 6);
         } else {
           drawPitCell(x, y, tileSize);
@@ -1011,7 +1027,7 @@ function render(timestamp = 0) {
     }
   }
 
-  // Էներգետիկ կապերի գծեր (a->A/1, b->B/2, c->C/3)
+  // Էներգետիկ կապերի գծեր (a->A/1, b->B/2, c->C/3) — անիմացիայով, առանց լույսի արտացոլման
   ["a", "b", "c"].forEach(btnChar => {
     const ch = btnChar.toUpperCase();
     const bridgeChar = ch === "A" ? "1" : ch === "B" ? "2" : "3";
@@ -1034,9 +1050,12 @@ function render(timestamp = 0) {
     if (sources.length > 0 && targets.length > 0) {
       ctx.save();
       ctx.strokeStyle = lineColor;
-      ctx.globalAlpha = isActive ? 0.55 + pulse * 0.2 : 0.14;
+      ctx.globalAlpha = isActive ? 0.55 + pulse * 0.12 : 0.16;
       ctx.lineWidth = isActive ? 2.2 : 1.3;
       ctx.setLineDash(isActive ? [] : [5, 5]);
+      if (!isActive) {
+        ctx.lineDashOffset = -timestamp * 0.015;
+      }
 
       sources.forEach(src => {
         targets.forEach(tgt => {
@@ -1064,9 +1083,10 @@ function render(timestamp = 0) {
   if (portals.length === 2) {
     ctx.save();
     ctx.strokeStyle = "#22d3ee";
-    ctx.globalAlpha = 0.24 + pulse * 0.14;
+    ctx.globalAlpha = 0.25 + pulse * 0.1;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([3, 6]);
+    ctx.lineDashOffset = -timestamp * 0.02;
     ctx.beginPath();
     ctx.moveTo(portals[0].x, portals[0].y);
     ctx.lineTo(portals[1].x, portals[1].y);
@@ -1135,7 +1155,7 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
-  // Հատուկ Մթության ռեժիմ (fog: true մակարդակներում) — օպտիմիզացված առանց կախելու
+  // Հատուկ Մթության ռեժիմ (fog: true մակարդակներում) — ամբողջական մութ շերտ՝ առանց լույսի աղբյուրների
   if (lvl && lvl.fog && canvas.width > 0 && canvas.height > 0) {
     if (fogCanvas.width !== canvas.width || fogCanvas.height !== canvas.height) {
       fogCanvas.width = canvas.width;
@@ -1144,46 +1164,8 @@ function render(timestamp = 0) {
 
     fctx.globalCompositeOperation = "source-over";
     fctx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
-    fctx.fillStyle = "rgba(7, 9, 18, 0.9)";
+    fctx.fillStyle = "rgba(7, 9, 18, 0.94)";
     fctx.fillRect(0, 0, fogCanvas.width, fogCanvas.height);
-
-    fctx.globalCompositeOperation = "destination-out";
-
-    const punchLight = (gx, gy, radiusTiles, strength = 1) => {
-      const lx = gx * tileSize + tileSize / 2;
-      const ly = gy * tileSize + tileSize / 2;
-      const rad = tileSize * radiusTiles;
-      const grad = fctx.createRadialGradient(lx, ly, rad * 0.15, lx, ly, rad);
-      grad.addColorStop(0, `rgba(0, 0, 0, ${strength})`);
-      grad.addColorStop(0.65, `rgba(0, 0, 0, ${strength * 0.55})`);
-      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      fctx.fillStyle = grad;
-      fctx.beginPath();
-      fctx.arc(lx, ly, rad, 0, Math.PI * 2);
-      fctx.fill();
-    };
-
-    if (!playerFallen) {
-      punchLight(visualPlayer.x, visualPlayer.y, 2.5, 1);
-    }
-
-    shadows.forEach((_, idx) => {
-      const vs = visualShadows[idx];
-      if (vs) punchLight(vs.x, vs.y, 2.3, 0.92);
-      if (lvl.reverseEcho && visualReverseShadows[idx]) {
-        const vrs = visualReverseShadows[idx];
-        punchLight(vrs.x, vrs.y, 1.8, 0.82);
-      }
-    });
-
-    punchLight(exitPos.x, exitPos.y, 1.25, 0.65);
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (grid[r][c] === "P") {
-          punchLight(c, r, 1.25, 0.65);
-        }
-      }
-    }
 
     ctx.drawImage(fogCanvas, 0, 0);
   }
