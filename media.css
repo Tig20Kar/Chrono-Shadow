@@ -1,5 +1,5 @@
 /* =========================================================
-   Responsive / Mobile Media Queries (Chrono-Shadow)
+   Responsive / Mobile Media Queries (Chrono-Shadow 2.5D)
    ========================================================= */
 
 /* 1. Պլանշետներ և փոքր նոթբուքեր (մինչև 768px) */
@@ -34,7 +34,6 @@
         padding: 6px;
     }
 
-    /* Մենյուի հարմարեցում */
     .menu-card {
         padding: 20px 14px;
         gap: 12px;
@@ -59,8 +58,8 @@
     }
 
     .level-choice-btn {
-        padding: 9px 0;
-        font-size: 0.88rem;
+        padding: 8px 0;
+        font-size: 0.86rem;
     }
 
     .rules-list {
@@ -77,39 +76,42 @@
     }
 
     .title-block {
-        display: flex;
         justify-content: space-between;
-        align-items: baseline;
+        width: 100%;
     }
 
     .title-block h1 {
         font-size: 0.98rem;
     }
 
+    .btn-mute {
+        padding: 6px 10px;
+        font-size: 0.76rem;
+    }
+
     .stats {
         width: 100%;
         justify-content: space-between;
-        gap: 6px;
+        gap: 5px;
     }
 
     .stat-box {
         flex: 1;
         min-width: 0;
-        padding: 5px 6px;
+        padding: 5px 4px;
     }
 
     .stat-label {
-        font-size: 0.62rem;
+        font-size: 0.58rem;
     }
 
     .stat-value {
-        font-size: 0.86rem;
+        font-size: 0.82rem;
     }
 
     .actions {
-        width: 100%;
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 6px;
     }
 
@@ -120,16 +122,38 @@
         white-space: nowrap;
     }
 
-    /* Խաղադաշտ և հուշում */
+    /* Խաղադաշտ, սանդղակ և հուշում */
     .board-container {
         padding: 6px;
         border-radius: 12px;
+    }
+
+    .board-scroll {
+        max-height: 54dvh;
+    }
+
+    .timeline-bar {
+        padding: 6px 9px;
+    }
+
+    .timeline-track {
+        height: 15px;
+    }
+
+    .hint-row {
+        flex-direction: column;
+        gap: 6px;
     }
 
     .hint {
         font-size: 0.78rem;
         padding: 8px 10px;
         line-height: 1.35;
+    }
+
+    .hint-button {
+        width: 100%;
+        min-height: 40px;
     }
 
     /* Հպումային D-Pad կոճակներ */
@@ -144,7 +168,7 @@
         border-radius: 10px;
     }
 
-    /* Հաղթանակի պատուհան */
+    /* Հաղթանակի / պարտության պատուհան */
     .overlay-card {
         padding: 18px 16px;
         max-width: 92%;
@@ -160,28 +184,38 @@
     }
 }
 
-/* 3. Շատ փոքր էկրաններ (iPhone SE, Galaxy Mini և այլն՝ մինչև 380px) */
+/* 3. Շատ փոքր էկրաններ (մինչև 380px) */
 @media (max-width: 380px) {
     .menu-card h1 {
         font-size: 1.2rem;
     }
 
+    .title-block h1 {
+        font-size: 0.9rem;
+    }
+
     .actions .btn {
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         padding: 7px 2px;
     }
 
+    .btn-mute {
+        font-size: 0.72rem;
+        padding: 5px 8px;
+    }
+
     .stat-label {
-        font-size: 0.58rem;
+        font-size: 0.55rem;
     }
 
     .stat-value {
-        font-size: 0.8rem;
+        font-size: 0.76rem;
     }
 
     .hint {
         font-size: 0.74rem;
         padding: 6px 8px;
+        margin: 0;
     }
 
     .dpad {
@@ -205,36 +239,93 @@
 
     #game-screen {
         display: grid;
-        grid-template-columns: 1fr auto;
-        grid-template-rows: auto 1fr;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto minmax(0, 1fr);
         gap: 6px 10px;
         align-items: center;
+        width: 100%;
     }
 
     .hud {
         grid-column: 1 / -1;
         flex-direction: row;
+        flex-wrap: nowrap;
         padding: 6px 10px;
+        gap: 8px;
+    }
+
+    .title-block {
+        gap: 8px;
+        width: auto;
+        flex-shrink: 0;
+    }
+
+    .title-block h1 {
+        font-size: 0.88rem;
     }
 
     .title-block .subtitle {
         display: none;
     }
 
+    .btn-mute {
+        padding: 5px 8px;
+        font-size: 0.72rem;
+    }
+
+    .stats {
+        width: auto;
+        gap: 5px;
+    }
+
+    .stat-box {
+        min-width: 50px;
+        padding: 3px 6px;
+    }
+
+    .stat-label {
+        font-size: 0.54rem;
+    }
+
+    .stat-value {
+        font-size: 0.76rem;
+        margin-top: 0;
+    }
+
+    .actions {
+        display: flex;
+        width: auto;
+        gap: 5px;
+    }
+
+    .actions .btn {
+        flex: 0 0 auto;
+        padding: 5px 8px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
     .board-container {
         grid-column: 1;
         grid-row: 2;
+        min-width: 0;
         padding: 4px;
+    }
+
+    .board-scroll {
+        max-height: calc(100dvh - 76px);
     }
 
     .controls-area {
         grid-column: 2;
         grid-row: 2;
+        min-width: 0;
         justify-content: center;
         gap: 6px;
     }
 
-    .hint {
+    .timeline-bar,
+    .hint-row {
         display: none;
     }
 
@@ -243,15 +334,26 @@
         grid-template-rows: repeat(3, 44px);
         gap: 4px;
     }
-}
 
-@media (max-width: 540px) {
-  .hint-row { flex-direction: column; gap: 6px; }
-  .hint-button { width: 100%; min-height: 40px; }
-  .board-container { max-width: calc(100vw - 12px); }
-  canvas { max-width: calc(100vw - 36px); max-height: 55dvh; }
-}
-@media (max-width: 380px) {
-  .hint-row .hint { margin: 0; }
-  canvas { max-width: calc(100vw - 28px); max-height: 50dvh; }
+    .overlay {
+        padding: 8px;
+    }
+
+    .overlay-card {
+        padding: 12px 14px;
+        gap: 6px;
+    }
+
+    .overlay-card h2 {
+        font-size: 1rem;
+    }
+
+    .win-stars {
+        font-size: 1.25rem;
+        letter-spacing: 4px;
+    }
+
+    .overlay-card p {
+        font-size: 0.78rem;
+    }
 }

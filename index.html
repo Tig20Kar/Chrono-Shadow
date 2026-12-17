@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ժամանակի Կրկնօրինակ | Chrono-Shadow</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="media.css" />
@@ -14,18 +14,17 @@
     <!-- Գլխավոր Մենյու -->
     <section id="main-menu" class="menu-screen">
       <div class="menu-card">
-        <span class="menu-badge">CHRONO-SHADOW</span>
+        <span class="menu-badge">CHRONO-SHADOW · 2.5D</span>
         <h1>Ժամանակի Կրկնօրինակ</h1>
         <p class="menu-desc">
           Համագործակցիր քո անցյալի ստվերների հետ, հավաքիր ժամանակի բեկորներ, շրջանցիր փոսերն ու հակաստվերները և հասիր
           ելքին։
         </p>
 
-
         <div class="menu-actions">
-          <button id="btn-play" class="btn primary menu-btn-main">Սկսել խաղը</button>
-          <button id="btn-toggle-levels" class="btn secondary">Ընտրել մակարդակ</button>
-          <button id="btn-toggle-rules" class="btn secondary">Կանոններ</button>
+          <button id="btn-play" class="btn primary menu-btn-main" type="button">Սկսել խաղը</button>
+          <button id="btn-toggle-levels" class="btn secondary" type="button">Ընտրել մակարդակ</button>
+          <button id="btn-toggle-rules" class="btn secondary" type="button">Կանոններ</button>
         </div>
 
         <div id="level-select-panel" class="sub-panel hidden">
@@ -40,17 +39,22 @@
             <li><strong>Սպասել (Space / ●)․</strong> Մնալ տեղում՝ ստվերների հետ ժամանակը համաժամեցնելու համար։</li>
             <li><strong>Հետ (Z)․</strong> Վերադառնալ 1 քայլ հետ ընթացիկ ցիկլում։</li>
             <li><strong>Նոր ցիկլ (L)․</strong> Պահպանել ընթացիկ ուղին որպես ստվեր և սկսել նոր ցիկլ։</li>
-            <li><strong>Կոճակ, դուռ, կամուրջ․</strong> Կանգնիր գունավոր կոճակի (<code>a, b, c</code>) վրա՝ նույն ալիքի
-              դուռը (<code>A, B, C</code>) բացելու կամ կամուրջը (<code>1, 2, 3</code>) միացնելու համար։</li>
-            <li><strong>Ժամանակի բեկոր (<code>+</code>)․</strong> Տալիս է <code>+3</code> լրացուցիչ քայլ ընթացիկ
-              մակարդակում։</li>
+            <li><strong>Ձայն (M) / Նորից (R)․</strong> Միացնել կամ անջատել ձայնը, կամ վերագործարկել մակարդակը։</li>
+            <li>
+              <strong>Կոճակ, դուռ, կամուրջ․</strong> Կանգնիր գունավոր կոճակի վրա՝ նույն ալիքի դուռը բացելու կամ
+              կամուրջը միացնելու համար․
+              <span class="ch-tag ch-a">կանաչ՝ <code>a</code> → <code>A</code> / <code>1</code></span>,
+              <span class="ch-tag ch-b">նարնջագույն՝ <code>b</code> → <code>B</code> / <code>2</code></span>,
+              <span class="ch-tag ch-c">կապույտ՝ <code>c</code> → <code>C</code> / <code>3</code></span>։
+            </li>
+            <li><strong>Պորտալ (<code>P</code>)․</strong> Մտնելով մի <code>P</code> պորտալը՝ անմիջապես տեղափոխվում ես զույգ <code>P</code> պորտալը։</li>
+            <li><strong>Ժամանակի բեկոր (<code>+</code>)․</strong> Տալիս է <code>+3</code> լրացուցիչ քայլ ընթացիկ ցիկլում։</li>
             <li><strong>Փխրուն սալիկ (<code>X</code>) և Փոս (<code>O</code>)․</strong> <code>X</code>-ի վրայով մեկ անգամ անցնելը անվտանգ է, բայց հաջորդ քայլից այն փլվում է։ <code>O</code>-ն անմիջապես փոս է։</li>
-            <li><strong>Հակաստվեր (<code>R1, R2...</code>)․</strong> Կարմիր ստվեր, որը շարժվում է հակառակ ուղղությամբ՝
-              բախվելուց ընդհատելով ցիկլը։</li>
-            <li><strong>⚡ Պարադոքս ռեժիմ․</strong> Նշված մակարդակներում խաղացողի և ստվերի նույն վանդակում հայտնվելը կամ ուղիների հատումը ավարտում է փորձը։</li>
+            <li><strong>Մթության շերտ (Լապտերի ռեժիմ)․</strong> Որոշ մակարդակներում դաշտը մութ է․ դու, քո ստվերները և հակաստվերները լուսավորում եք ձեր շուրջը։</li>
+            <li><strong>Հակաստվեր (<code>R1, R2...</code>)․</strong> Կարմիր ստվեր, որը շարժվում է հակառակ ուղղությամբ՝ բախվելուց վերագործարկելով ցիկլը։</li>
+            <li><strong>⚡ Պարադոքս ռեժիմ․</strong> <code>⚡</code> նշանով մակարդակներում խաղացողի և ստվերի կամ հակաստվերի նույն վանդակում հայտնվելը կամ ուղիների հատումը ավարտում է փորձը։</li>
           </ul>
         </div>
-
       </div>
     </section>
 
@@ -58,14 +62,17 @@
     <div id="game-screen" class="hidden">
       <header class="hud">
         <div class="title-block">
-          <h1>Ժամանակի Կրկնօրինակ</h1>
-          <span class="subtitle">CHRONO-SHADOW</span>
+          <div class="title-text">
+            <h1>Ժամանակի Կրկնօրինակ</h1>
+            <span class="subtitle">CHRONO-SHADOW · 2.5D</span>
+          </div>
+          <button id="btn-mute" class="btn secondary btn-mute" type="button" aria-pressed="false" title="Անջատել ձայնը (M)">🔊 Ձայն</button>
         </div>
 
         <div class="stats">
           <div class="stat-box">
             <span class="stat-label">Մակարդակ</span>
-            <span id="level-display" class="stat-value">1 / 10</span>
+            <span id="level-display" class="stat-value">1 / 50</span>
           </div>
           <div class="stat-box">
             <span class="stat-label">Քայլեր</span>
@@ -75,33 +82,47 @@
             <span class="stat-label">Ստվերներ</span>
             <span id="shadows-display" class="stat-value">0 / 1</span>
           </div>
+          <div class="stat-box par-stat-box">
+            <span class="stat-label">PAR ★</span>
+            <span id="par-display" class="stat-value">9 / 1</span>
+          </div>
         </div>
 
         <div class="actions">
-          <button id="btn-menu" class="btn secondary" title="Վերադառնալ մենյու">Մենյու</button>
-          <button id="btn-undo" class="btn secondary" title="1 քայլ հետ (Z)" disabled>Հետ (Z)</button>
-          <button id="btn-loop" class="btn secondary" title="Ավարտել ցիկլը հիմա (L)">Ցիկլ (L)</button>
-          <button id="btn-reset" class="btn danger" title="Սկսել նորից (R)">Նորից (R)</button>
+          <button id="btn-menu" class="btn secondary" type="button" title="Վերադառնալ մենյու">Մենյու</button>
+          <button id="btn-undo" class="btn secondary" type="button" title="1 քայլ հետ (Z)" disabled>Հետ (Z)</button>
+          <button id="btn-loop" class="btn secondary" type="button" title="Ավարտել ցիկլը հիմա (L)">Ցիկլ (L)</button>
+          <button id="btn-reset" class="btn danger" type="button" title="Սկսել նորից (R)">Նորից (R)</button>
         </div>
       </header>
 
       <main class="board-container">
-        <canvas id="gameCanvas"></canvas>
+        <div class="board-scroll">
+          <canvas id="gameCanvas"></canvas>
+        </div>
 
-        <div id="overlay" class="overlay hidden">
+        <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
           <div class="overlay-card">
             <h2 id="overlay-title">Մակարդակն անցած է</h2>
             <div id="overlay-stars" class="win-stars">★★★</div>
             <p id="overlay-text">Հիանալի համագործակցություն քո ստվերների հետ։</p>
-            <span id="overlay-par" class="par-info">Par․ 10 քայլ / 1 ստվեր</span>
-            <button id="overlay-btn" class="btn primary">Հաջորդ մակարդակ</button>
+            <span id="overlay-par" class="par-info">Par․ 9 քայլ / 1 ստվեր</span>
+            <button id="overlay-btn" class="btn primary" type="button">Հաջորդ մակարդակ</button>
           </div>
         </div>
       </main>
 
       <footer class="controls-area">
+        <div class="timeline-bar" id="timeline-bar" aria-label="Ժամանակային սանդղակ">
+          <div class="timeline-header">
+            <span class="timeline-title">⏱ Ժամանակային սանդղակ</span>
+            <span class="timeline-meta" id="timeline-meta">Քայլ 0 / 12</span>
+          </div>
+          <div class="timeline-track" id="timeline-track"></div>
+        </div>
+
         <div class="hint-row">
-          <p class="hint" id="level-hint">
+          <p class="hint" id="level-hint" aria-live="polite">
             Կանգնիր կոճակի վրա և սպասիր (Space), որպեսզի քո հաջորդ ստվերը պահի դուռը բաց։
           </p>
           <button id="btn-extra-hint" class="btn secondary hint-button" type="button">💡 Հուշում</button>
@@ -109,11 +130,11 @@
 
         <div class="touch-controls">
           <div class="dpad">
-            <button class="pad-btn up" data-action="UP">▲</button>
-            <button class="pad-btn left" data-action="LEFT">◀</button>
-            <button class="pad-btn wait" data-action="WAIT">●</button>
-            <button class="pad-btn right" data-action="RIGHT">▶</button>
-            <button class="pad-btn down" data-action="DOWN">▼</button>
+            <button class="pad-btn up" data-action="UP" type="button" aria-label="Շարժվել վերև">▲</button>
+            <button class="pad-btn left" data-action="LEFT" type="button" aria-label="Շարժվել ձախ">◀</button>
+            <button class="pad-btn wait" data-action="WAIT" type="button" aria-label="Սպասել մեկ քայլ">●</button>
+            <button class="pad-btn right" data-action="RIGHT" type="button" aria-label="Շարժվել աջ">▶</button>
+            <button class="pad-btn down" data-action="DOWN" type="button" aria-label="Շարժվել ներքև">▼</button>
           </div>
         </div>
       </footer>
