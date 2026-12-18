@@ -25,6 +25,13 @@ const shadowsDisplay = document.getElementById("shadows-display");
 const parDisplay = document.getElementById("par-display");
 const timelineMeta = document.getElementById("timeline-meta");
 const timelineTrack = document.getElementById("timeline-track");
+const timelineScale = document.getElementById("timeline-scale") || document.querySelector(".timeline-scale");
+const shadowRosterEl = document.getElementById("shadow-roster") || document.querySelector(".shadow-roster");
+const channelLedEls = {
+  A: document.getElementById("channel-led-A") || document.querySelector('.channel-led[data-channel="A"]'),
+  B: document.getElementById("channel-led-B") || document.querySelector('.channel-led[data-channel="B"]'),
+  C: document.getElementById("channel-led-C") || document.querySelector('.channel-led[data-channel="C"]')
+};
 const levelHint = document.getElementById("level-hint");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -37,6 +44,8 @@ const STORAGE_KEY = "chrono_shadow_progress_v1";
 const MUTE_STORAGE_KEY = "chrono_shadow_muted_v1";
 const SHADOW_COLORS = ["#a855f7", "#f59e0b", "#ec4899"];
 const REVERSE_COLOR = "#ff3b5c";
+const LASER_COLOR = "#ff2a55";
+const MINE_COLOR = "#ff7b00";
 const CHANNEL_COLORS = {
   A: "#00e5a0",
   B: "#ff9f1c",
@@ -157,6 +166,18 @@ class SoundEngine {
     this.playTone(480, "square", 0.14, 0.07, 160);
   }
 
+  laser() {
+    this.playTone(880, "sawtooth", 0.25, 0.14, 180);
+    this.playTone(440, "square", 0.18, 0.08, 120);
+  }
+
+  mine() {
+    this.playTone(180, "sawtooth", 0.14, 0.12, 85);
+    setTimeout(() => {
+      if (!this.muted) this.playTone(95, "square", 0.35, 0.16, 40);
+    }, 180);
+  }
+
   crack() {
     this.playTone(150, "square", 0.12, 0.11, 60);
   }
@@ -241,6 +262,12 @@ function buildExtraHint(lvl) {
   const parts = [];
   if (lvl.maxShadows > 1) {
     parts.push(`օգտագործիր մինչև ${lvl.maxShadows} ստվեր՝ կոճակներն ու կամուրջները պահելու համար`);
+  }
+  if (Array.isArray(lvl.lasers) && lvl.lasers.length > 0) {
+    parts.push("շրջանցիր կարմիր լազերները կամ օգտագործիր ստվերդ՝ դրանց ճառագայթը փակելու համար");
+  }
+  if (lvl.grid.some(r => r.includes("M"))) {
+    parts.push("ուշադիր նայիր հատակին՝ թույլ նշված ականներից խուսափելու համար");
   }
   if (lvl.grid.some(r => r.includes("+"))) {
     parts.push("նախ վերցրու '+' բեկորը՝ +3 լրացուցիչ քայլ ստանալու համար");
@@ -433,13 +460,33 @@ let playerFallScale = 1;
 let stepCount = 0;
 let levelCompleted = false;
 let levelFailed = false;
-let failType = null; // "pit" | "paradox" | null
+let failType = null; // "pit" | "paradox" | "laser" | "mine" | null
+let collapsingTiles = [];
+let mineCollapseActive = false;
 let prevActive = { A: false, B: false, C: false };
 
 function computeTileSize() {
   if (!cols || !rows) return 54;
-  const maxWidth = Math.max(160, Math.min(620, window.innerWidth - 44));
-  const maxHeight = Math.max(120, window.innerHeight - 335);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let horizontalOverhead = 44;
+
+  // Հաշվարկ՝ համապատասխանեցված media.css-ի 3-սյունակ .game-stage և բջջային կոտրման կետերին
+  if (vw > 1040) {
+    horizontalOverhead = 240;
+  } else if (vw > 820) {
+    horizontalOverhead = 216;
+  } else if (vw > 640) {
+    horizontalOverhead = 64;
+  } else if (vw > 400) {
+    horizontalOverhead = 52;
+  } else {
+    horizontalOverhead = 40;
+  }
+
+  const verticalOverhead = vh <= 540 ? 220 : 345;
+  const maxWidth = Math.max(160, Math.min(620, vw - horizontalOverhead));
+  const maxHeight = Math.max(120, vh - verticalOverhead);
   const byWidth = Math.floor(maxWidth / cols);
   const byHeight = Math.floor(maxHeight / rows);
   return Math.max(12, Math.min(58, byWidth, byHeight));
@@ -482,6 +529,7 @@ function resizeCanvas() {
 window.addEventListener("resize", resizeCanvas);
 
 function buildLevelButtons() {
+  if (!levelSelectPanel || !levelButtonsContainer) return;
   const existingSummary = levelSelectPanel.querySelector(".progress-summary");
   if (existingSummary) existingSummary.remove();
 
@@ -536,9 +584,10 @@ function openGameAtLevel(index) {
   const safeIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
   clearPendingOverlay();
   clearHintNotice();
+  pressedKeys.clear();
   isInMenu = false;
-  mainMenuEl.classList.add("hidden");
-  gameScreenEl.classList.remove("hidden");
+  if (mainMenuEl) mainMenuEl.classList.add("hidden");
+  if (gameScreenEl) gameScreenEl.classList.remove("hidden");
   loadLevel(safeIndex);
   resizeCanvas();
   startRenderLoop();
@@ -547,31 +596,38 @@ function openGameAtLevel(index) {
 function returnToMenu() {
   clearPendingOverlay();
   clearHintNotice();
+  pressedKeys.clear();
   sfx.clearWinTimers();
   isInMenu = true;
   stopRenderLoop();
-  gameScreenEl.classList.add("hidden");
-  mainMenuEl.classList.remove("hidden");
-  overlay.classList.add("hidden");
+  if (gameScreenEl) gameScreenEl.classList.add("hidden");
+  if (mainMenuEl) mainMenuEl.classList.remove("hidden");
+  if (overlay) overlay.classList.add("hidden");
   buildLevelButtons();
 }
 
-btnPlay.addEventListener("click", () => {
-  sfx.levelStart();
-  openGameAtLevel(getContinueLevelIndex());
-});
+if (btnPlay) {
+  btnPlay.addEventListener("click", () => {
+    sfx.levelStart();
+    openGameAtLevel(getContinueLevelIndex());
+  });
+}
 
-btnToggleLevels.addEventListener("click", () => {
-  levelSelectPanel.classList.toggle("hidden");
-  rulesPanel.classList.add("hidden");
-});
+if (btnToggleLevels && levelSelectPanel && rulesPanel) {
+  btnToggleLevels.addEventListener("click", () => {
+    levelSelectPanel.classList.toggle("hidden");
+    rulesPanel.classList.add("hidden");
+  });
+}
 
-btnToggleRules.addEventListener("click", () => {
-  rulesPanel.classList.toggle("hidden");
-  levelSelectPanel.classList.add("hidden");
-});
+if (btnToggleRules && rulesPanel && levelSelectPanel) {
+  btnToggleRules.addEventListener("click", () => {
+    rulesPanel.classList.toggle("hidden");
+    levelSelectPanel.classList.add("hidden");
+  });
+}
 
-btnMenu.addEventListener("click", returnToMenu);
+if (btnMenu) btnMenu.addEventListener("click", returnToMenu);
 
 function spawnParticles(gx, gy, color, count = 14, speedMin = 1.2, speedMax = 3.7) {
   count = Math.min(count, Math.max(0, MAX_PARTICLES - particles.length));
@@ -679,13 +735,15 @@ function loadLevel(index) {
   levelCompleted = false;
   levelFailed = false;
   failType = null;
+  collapsingTiles = [];
+  mineCollapseActive = false;
   extraHintShown = false;
   if (btnExtraHint) {
     btnExtraHint.textContent = "💡 Հուշում";
   }
-  overlay.classList.add("hidden");
-  overlayTitle.style.color = "";
-  overlayStars.style.color = "";
+  if (overlay) overlay.classList.add("hidden");
+  if (overlayTitle) overlayTitle.style.color = "";
+  if (overlayStars) overlayStars.style.color = "";
 
   renderLevelHint();
   startCycle(false);
@@ -698,7 +756,7 @@ function getReverseShadowPos(shadowPath, step) {
 }
 
 function triggerManualLoop() {
-  if (isInMenu || levelCompleted || levelFailed) return;
+  if (isInMenu || levelCompleted || levelFailed || mineCollapseActive) return;
   startCycle(true);
 }
 
@@ -714,6 +772,8 @@ function startCycle(saveCurrentAsShadow, keepHintNotice = false) {
   playerFallScale = 1;
   levelFailed = false;
   failType = null;
+  collapsingTiles = [];
+  mineCollapseActive = false;
   lastFogRender = 0;
   forceFogRedraw = true;
 
@@ -755,7 +815,7 @@ function startCycle(saveCurrentAsShadow, keepHintNotice = false) {
 }
 
 function undoStep() {
-  if (isInMenu || levelCompleted || levelFailed) return;
+  if (isInMenu || levelCompleted || levelFailed || mineCollapseActive) return;
   if (stepCount <= 0 || currentPath.length <= 1 || stepHistory.length === 0) return;
 
   const snap = stepHistory.pop();
@@ -816,6 +876,12 @@ function getActiveChannels() {
   return getActiveChannelsAt(stepCount, playerPos);
 }
 
+function levelUsesChannel(ch) {
+  const btn = BUTTON_CHARS[ch];
+  const bridge = ch === "A" ? "1" : ch === "B" ? "2" : "3";
+  return baseGrid.some(row => row.some(cell => cell === ch || cell === btn || cell === bridge));
+}
+
 function isCrackedBroken(x, y, atStep = stepCount) {
   const key = `${x},${y}`;
   return crackedStepMap[key] !== undefined && crackedStepMap[key] < atStep;
@@ -870,6 +936,126 @@ function didCollideAtPosition(prevP, curP, entBefore, entNow, allowCross = true)
   return false;
 }
 
+function isLaserActiveAtStep(laser, atStep, activeChannels) {
+  if (laser.channel && activeChannels[laser.channel]) {
+    return false;
+  }
+  if (laser.period && laser.period > 0) {
+    const activeFor = laser.activeFor ?? Math.ceil(laser.period / 2);
+    const phase = (atStep + (laser.offset || 0)) % laser.period;
+    return phase < activeFor;
+  }
+  return true;
+}
+
+function getLaserBeamCells(laser, atStep, activeChannels) {
+  const cells = [];
+  if (!isLaserActiveAtStep(laser, atStep, activeChannels)) return cells;
+
+  const dirMap = {
+    UP: { dx: 0, dy: -1 },
+    DOWN: { dx: 0, dy: 1 },
+    LEFT: { dx: -1, dy: 0 },
+    RIGHT: { dx: 1, dy: 0 }
+  };
+  const d = dirMap[laser.dir];
+  if (!d) return cells;
+
+  const lvl = LEVELS[currentLevelIndex];
+  const blockers = [];
+  for (const shadowPath of shadows) {
+    const sPos = shadowPath[Math.min(atStep, shadowPath.length - 1)];
+    if (sPos) blockers.push(sPos);
+    if (lvl.reverseEcho) {
+      const rPos = getReverseShadowPos(shadowPath, atStep);
+      if (rPos) blockers.push(rPos);
+    }
+  }
+
+  let cx = laser.x + d.dx;
+  let cy = laser.y + d.dy;
+
+  while (cx >= 0 && cy >= 0 && cx < cols && cy < rows) {
+    const cell = grid[cy][cx];
+    if (cell === "#") break;
+    if (cell === "A" && !activeChannels.A) break;
+    if (cell === "B" && !activeChannels.B) break;
+    if (cell === "C" && !activeChannels.C) break;
+
+    cells.push({ x: cx, y: cy });
+
+    if (blockers.some(b => b.x === cx && b.y === cy)) {
+      break;
+    }
+
+    cx += d.dx;
+    cy += d.dy;
+  }
+
+  return cells;
+}
+
+function isPlayerHitByLaser(atStep, activeChannels, playerOverride = playerPos) {
+  const lvl = LEVELS[currentLevelIndex];
+  if (!lvl || !Array.isArray(lvl.lasers) || lvl.lasers.length === 0) return false;
+
+  for (const laser of lvl.lasers) {
+    const beamCells = getLaserBeamCells(laser, atStep, activeChannels);
+    if (beamCells.some(pt => pt.x === playerOverride.x && pt.y === playerOverride.y)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function triggerMineCollapse(mx, my) {
+  if (mineCollapseActive || levelFailed) return;
+  mineCollapseActive = true;
+  clearPendingOverlay();
+  sfx.mine();
+  shakeTime = 16;
+
+  // 1. Շրջակա 8 վանդակները փլվում են առաջինը
+  const offsets = [
+    [-1, -1], [0, -1], [1, -1],
+    [-1, 0],           [1, 0],
+    [-1, 1],  [0, 1],  [1, 1]
+  ];
+
+  collapsingTiles = [];
+  offsets.forEach(([dx, dy], idx) => {
+    const nx = mx + dx;
+    const ny = my + dy;
+    if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return;
+    const cell = grid[ny][nx];
+    if (cell === "#" || cell === "S" || cell === "E") return;
+
+    collapsingTiles.push({
+      x: nx,
+      y: ny,
+      delay: 120 + idx * 70,
+      elapsed: 0,
+      progress: 0,
+      isCenter: false,
+      broken: false
+    });
+  });
+
+  // 2. Վերջում փլվում է հենց խաղացողի տակի հատակը
+  collapsingTiles.push({
+    x: mx,
+    y: my,
+    delay: 120 + offsets.length * 70 + 180,
+    elapsed: 0,
+    progress: 0,
+    isCenter: true,
+    broken: false
+  });
+
+  spawnRipple(mx, my, MINE_COLOR, 1.35);
+  spawnParticles(mx, my, MINE_COLOR, 18, 0.8, 2.5);
+}
+
 function checkEntityCollisions(lvl, prevP, curP, atStep, allowCross = true) {
   const checkShadows = Boolean(lvl.paradox);
   const checkReverse = Boolean(lvl.reverseEcho);
@@ -905,6 +1091,16 @@ function triggerFailure(type, title, reasonText) {
     shakeTime = 16;
     spawnRipple(playerPos.x, playerPos.y, REVERSE_COLOR, 1.55);
     spawnParticles(playerPos.x, playerPos.y, REVERSE_COLOR, 28, 1.1, 3.8);
+  } else if (type === "laser") {
+    sfx.laser();
+    shakeTime = 18;
+    spawnRipple(playerPos.x, playerPos.y, LASER_COLOR, 1.6);
+    spawnParticles(playerPos.x, playerPos.y, LASER_COLOR, 30, 1.2, 4.0);
+  } else if (type === "mine") {
+    sfx.fall();
+    shakeTime = 18;
+    spawnRipple(playerPos.x, playerPos.y, MINE_COLOR, 1.6);
+    spawnParticles(playerPos.x, playerPos.y, MINE_COLOR, 28, 1.0, 3.8);
   } else {
     sfx.fall();
     shakeTime = 14;
@@ -926,20 +1122,37 @@ function triggerFallInPit(reasonText = "Անդունդի վրայով անցնե
 }
 
 function showFailureOverlay(type, title, reasonText) {
+  if (!overlay) return;
   overlay.classList.remove("hidden");
-  overlayTitle.textContent = title;
+  if (overlayTitle) overlayTitle.textContent = title;
   if (type === "paradox") {
-    overlayTitle.style.color = REVERSE_COLOR;
-    overlayStars.style.color = REVERSE_COLOR;
-    overlayStars.textContent = "⚡ ✕ ⚡";
+    if (overlayTitle) overlayTitle.style.color = REVERSE_COLOR;
+    if (overlayStars) {
+      overlayStars.style.color = REVERSE_COLOR;
+      overlayStars.textContent = "⚡ ✕ ⚡";
+    }
+  } else if (type === "laser") {
+    if (overlayTitle) overlayTitle.style.color = LASER_COLOR;
+    if (overlayStars) {
+      overlayStars.style.color = LASER_COLOR;
+      overlayStars.textContent = "✖ ⚡ ✖";
+    }
+  } else if (type === "mine") {
+    if (overlayTitle) overlayTitle.style.color = MINE_COLOR;
+    if (overlayStars) {
+      overlayStars.style.color = MINE_COLOR;
+      overlayStars.textContent = "✸ ✕ ✸";
+    }
   } else {
-    overlayTitle.style.color = "#ff5c6c";
-    overlayStars.style.color = "#ff5c6c";
-    overlayStars.textContent = "✕ ✕ ✕";
+    if (overlayTitle) overlayTitle.style.color = "#ff5c6c";
+    if (overlayStars) {
+      overlayStars.style.color = "#ff5c6c";
+      overlayStars.textContent = "✕ ✕ ✕";
+    }
   }
-  overlayText.textContent = reasonText;
-  overlayPar.textContent = "Սեղմիր R կամ կոճակը՝ մակարդակը նորից սկսելու համար";
-  overlayBtn.textContent = "Սկսել նորից (R)";
+  if (overlayText) overlayText.textContent = reasonText;
+  if (overlayPar) overlayPar.textContent = "Սեղմիր R կամ կոճակը՝ մակարդակը նորից սկսելու համար";
+  if (overlayBtn) overlayBtn.textContent = "Սկսել նորից (R)";
 }
 
 function spawnChannelActivationFX(ch, entities) {
@@ -960,7 +1173,7 @@ function spawnChannelActivationFX(ch, entities) {
 }
 
 function handleAction(action) {
-  if (isInMenu || levelCompleted || levelFailed) return;
+  if (isInMenu || levelCompleted || levelFailed || mineCollapseActive) return;
 
   const lvl = LEVELS[currentLevelIndex];
   let dx = 0;
@@ -1110,6 +1323,20 @@ function handleAction(action) {
     return;
   }
 
+  if (isPlayerHitByLaser(stepCount, finalActive, playerPos)) {
+    triggerFailure(
+      "laser",
+      "Քեզ խոցեց լազերը",
+      "Լազերային ճառագայթից խուսափելու համար շրջանցիր այն, անջատիր կոճակով կամ փակիր քո ստվերով։"
+    );
+    return;
+  }
+
+  if (grid[playerPos.y]?.[playerPos.x] === "M") {
+    triggerMineCollapse(playerPos.x, playerPos.y);
+    return;
+  }
+
   if (playerPos.x === exitPos.x && playerPos.y === exitPos.y) {
     levelCompleted = true;
     clearPendingOverlay();
@@ -1139,42 +1366,123 @@ function handleAction(action) {
 }
 
 function showLevelComplete(earnedStars = 3) {
+  if (!overlay) return;
   const lvl = LEVELS[currentLevelIndex];
   const best = progressData[currentLevelIndex];
   overlay.classList.remove("hidden");
-  overlayTitle.style.color = "";
-  overlayStars.style.color = "";
-  overlayStars.textContent = formatStars(earnedStars);
+  if (overlayTitle) overlayTitle.style.color = "";
+  if (overlayStars) {
+    overlayStars.style.color = "";
+    overlayStars.textContent = formatStars(earnedStars);
+  }
 
   const bestText = best && best.bestMoves != null
     ? ` · Լավագույն․ ${best.bestMoves} քայլ / ${best.bestShadows} ստվեր`
     : "";
-  overlayPar.textContent = `Par․ ${lvl.parMoves} քայլ / ${lvl.parShadows} ստվեր${bestText}`;
+  if (overlayPar) {
+    overlayPar.textContent = `Par․ ${lvl.parMoves} քայլ / ${lvl.parShadows} ստվեր${bestText}`;
+  }
 
   if (currentLevelIndex < LEVELS.length - 1) {
-    overlayTitle.textContent = "Մակարդակն անցած է";
-    overlayText.textContent = `Ավարտեցիր ${shadows.length} ստվերով և ${stepCount} քայլով (${earnedStars}/3 ★)։`;
-    overlayBtn.textContent = "Հաջորդ մակարդակ";
+    if (overlayTitle) overlayTitle.textContent = "Մակարդակն անցած է";
+    if (overlayText) overlayText.textContent = `Ավարտեցիր ${shadows.length} ստվերով և ${stepCount} քայլով (${earnedStars}/3 ★)։`;
+    if (overlayBtn) overlayBtn.textContent = "Հաջորդ մակարդակ";
   } else {
-    overlayTitle.textContent = `Բոլոր ${LEVELS.length} մակարդակներն անցած են`;
-    overlayText.textContent = `Շնորհավորում եմ․ ստացար ${earnedStars}/3 աստղ վերջին մակարդակում։`;
-    overlayBtn.textContent = "Խաղալ սկզբից";
+    if (overlayTitle) overlayTitle.textContent = `Բոլոր ${LEVELS.length} մակարդակներն անցած են`;
+    if (overlayText) overlayText.textContent = `Շնորհավորում եմ․ ստացար ${earnedStars}/3 աստղ վերջին մակարդակում։`;
+    if (overlayBtn) overlayBtn.textContent = "Խաղալ սկզբից";
   }
 }
 
-overlayBtn.addEventListener("click", () => {
-  if (overlay.classList.contains("hidden")) return;
-  sfx.levelStart();
-  if (levelFailed) {
-    loadLevel(currentLevelIndex);
-    return;
+if (overlayBtn) {
+  overlayBtn.addEventListener("click", () => {
+    if (!overlay || overlay.classList.contains("hidden")) return;
+    sfx.levelStart();
+    if (levelFailed) {
+      loadLevel(currentLevelIndex);
+      return;
+    }
+    if (currentLevelIndex < LEVELS.length - 1) {
+      loadLevel(currentLevelIndex + 1);
+    } else {
+      loadLevel(0);
+    }
+  });
+}
+
+function renderShadowRoster() {
+  if (!shadowRosterEl) return;
+  const lvl = LEVELS[currentLevelIndex];
+  const maxShadows = Math.max(0, lvl?.maxShadows ?? 0);
+
+  shadowRosterEl.innerHTML = "";
+  for (let idx = 0; idx < maxShadows; idx++) {
+    const isActive = idx < shadows.length;
+    const color = SHADOW_COLORS[idx % SHADOW_COLORS.length];
+    const slot = document.createElement("div");
+    slot.className = `shadow-slot${isActive ? " active" : " empty"}`;
+    slot.dataset.shadowIndex = String(idx);
+    slot.title = isActive
+      ? (lvl.reverseEcho ? `Ստվեր S${idx + 1} և հակաստվեր R${idx + 1}` : `Ստվեր S${idx + 1} (ակտիվ)`)
+      : `Ստվեր S${idx + 1} (դատարկ)`;
+    slot.style.opacity = isActive ? "1" : "0.48";
+    if (isActive) {
+      slot.style.borderColor = color;
+    }
+
+    const dot = document.createElement("span");
+    dot.className = "shadow-dot";
+    dot.style.cssText = `display:inline-block;width:9px;height:9px;border-radius:50%;flex-shrink:0;background-color:${isActive ? color : "rgba(148,163,184,0.35)"};`;
+    slot.appendChild(dot);
+
+    const label = document.createElement("span");
+    label.className = "shadow-label";
+    label.textContent = lvl.reverseEcho && isActive ? `S${idx + 1}/R${idx + 1}` : `S${idx + 1}`;
+    slot.appendChild(label);
+
+    if (lvl.reverseEcho && isActive) {
+      const revDot = document.createElement("span");
+      revDot.className = "shadow-dot reverse-dot";
+      revDot.style.cssText = `display:inline-block;width:7px;height:7px;border-radius:50%;flex-shrink:0;background-color:${REVERSE_COLOR};`;
+      slot.appendChild(revDot);
+    }
+
+    shadowRosterEl.appendChild(slot);
   }
-  if (currentLevelIndex < LEVELS.length - 1) {
-    loadLevel(currentLevelIndex + 1);
-  } else {
-    loadLevel(0);
-  }
-});
+}
+
+function renderChannelLEDs() {
+  const active = getActiveChannels();
+  ["A", "B", "C"].forEach(ch => {
+    const led = channelLedEls[ch];
+    if (!led) return;
+    const isUsed = levelUsesChannel(ch);
+    const isActive = Boolean(active[ch]);
+    const color = CHANNEL_COLORS[ch];
+
+    led.classList.toggle("active", isActive);
+    led.classList.toggle("on", isActive);
+    led.classList.toggle("unused", !isUsed);
+    led.setAttribute("data-active", String(isActive));
+    led.setAttribute(
+      "aria-label",
+      `Ալիք ${ch}՝ ${!isUsed ? "չի օգտագործվում" : (isActive ? "ակտիվ է" : "անջատված է")}`
+    );
+    led.style.backgroundColor = isActive
+      ? color
+      : (isUsed ? "rgba(100, 116, 139, 0.35)" : "rgba(51, 65, 85, 0.2)");
+    led.style.borderColor = isActive
+      ? color
+      : (isUsed ? "rgba(197, 155, 79, 0.4)" : "rgba(148, 163, 184, 0.16)");
+
+    const item = led.closest(".channel-item");
+    if (item) {
+      item.classList.toggle("active", isActive);
+      item.classList.toggle("unused", !isUsed);
+      item.style.opacity = isUsed ? "1" : "0.45";
+    }
+  });
+}
 
 function renderTimeline() {
   if (!timelineTrack) return;
@@ -1187,11 +1495,18 @@ function renderTimeline() {
   }
 
   timelineTrack.innerHTML = "";
+  if (timelineScale) {
+    timelineScale.innerHTML = "";
+  }
+
+  const labelStep = maxSteps <= 15 ? 1 : (maxSteps <= 26 ? 2 : 5);
+
   for (let s = 1; s <= maxSteps; s++) {
     const slot = document.createElement("div");
     slot.className = "timeline-slot";
     if (s < stepCount) slot.classList.add("past");
     else if (s === stepCount) slot.classList.add("current");
+    if (s === parMoves) slot.classList.add("par");
 
     const pt = currentPath[s];
     if (pt) {
@@ -1205,23 +1520,42 @@ function renderTimeline() {
     }
 
     timelineTrack.appendChild(slot);
+
+    if (timelineScale) {
+      const tick = document.createElement("span");
+      tick.className = "timeline-tick";
+      if (s < stepCount) tick.classList.add("past");
+      else if (s === stepCount) tick.classList.add("current");
+      if (s === parMoves) tick.classList.add("par");
+
+      const showNumber =
+        s === 1 ||
+        s === maxSteps ||
+        s === stepCount ||
+        s === parMoves ||
+        s % labelStep === 0;
+      tick.textContent = showNumber ? String(s) : "";
+      timelineScale.appendChild(tick);
+    }
   }
 }
 
 function updateHUD() {
   const lvl = LEVELS[currentLevelIndex];
-  levelDisplay.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
-  movesDisplay.textContent = `${stepCount} / ${levelMaxMoves}`;
-  shadowsDisplay.textContent = `${shadows.length} / ${lvl.maxShadows}`;
+  if (levelDisplay) levelDisplay.textContent = `${currentLevelIndex + 1} / ${LEVELS.length}`;
+  if (movesDisplay) movesDisplay.textContent = `${stepCount} / ${levelMaxMoves}`;
+  if (shadowsDisplay) shadowsDisplay.textContent = `${shadows.length} / ${lvl.maxShadows}`;
   if (parDisplay) {
     parDisplay.textContent = `${lvl.parMoves ?? levelMaxMoves} / ${lvl.parShadows ?? lvl.maxShadows}`;
   }
   if (btnUndo) {
-    btnUndo.disabled = stepCount <= 0 || stepHistory.length === 0 || levelCompleted || levelFailed;
+    btnUndo.disabled = stepCount <= 0 || stepHistory.length === 0 || levelCompleted || levelFailed || mineCollapseActive;
   }
   if (btnLoop) {
-    btnLoop.disabled = levelCompleted || levelFailed;
+    btnLoop.disabled = levelCompleted || levelFailed || mineCollapseActive;
   }
+  renderShadowRoster();
+  renderChannelLEDs();
   renderTimeline();
 }
 
@@ -1245,8 +1579,34 @@ function updateAnimations(dtFactor) {
     visualPlayer.y += dyPlayer * moveFactor;
   }
 
-  if (levelFailed && failType === "pit") {
+  if (levelFailed && (failType === "pit" || failType === "mine")) {
     playerFallScale += (0 - playerFallScale) * smooth(0.16);
+  }
+
+  if (collapsingTiles.length > 0) {
+    const dtMs = dtFactor * 16.6667;
+    collapsingTiles.forEach(tile => {
+      tile.elapsed += dtMs;
+      if (tile.elapsed < tile.delay) return;
+
+      tile.progress = Math.min(1, (tile.elapsed - tile.delay) / 280);
+      if (tile.progress >= 1 && !tile.broken) {
+        tile.broken = true;
+        grid[tile.y][tile.x] = "O";
+        sfx.crack();
+        spawnParticles(tile.x, tile.y, "#f97316", 12, 0.8, 2.6);
+        shakeTime = Math.max(shakeTime, 6);
+
+        if (tile.isCenter) {
+          mineCollapseActive = false;
+          triggerFailure(
+            "mine",
+            "Ականը փլեց հատակը",
+            "Թաքնված ականի վրա կանգնելիս սկզբում փլվում է շրջակայքը, ապա՝ քո տակի հատակը։ Ուշադիր նայիր սալիկների թույլ նշաններին։"
+          );
+        }
+      }
+    });
   }
 
   shadows.forEach((shadowPath, idx) => {
@@ -1414,45 +1774,139 @@ function render(timestamp = 0) {
     ctx.restore();
   };
 
-  // 1. 2.5D Հատակ, բարձր պատեր, փոսեր, փխրուն սալիկներ, S և E
+  // 1. Ռեալիստիկ քարե/մետաղական 2.5D հատակի սալիկներ և պատեր
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const cell = grid[r][c];
       drawWithTileReveal(r, c, (x, y, tcx, tcy) => {
-        ctx.fillStyle = (r + c) % 2 === 0 ? "#181d2e" : "#1d2338";
+        const isEven = (r + c) % 2 === 0;
+        const floorGrad = ctx.createLinearGradient(x, y, x + tileSize, y + tileSize);
+        if (isEven) {
+          floorGrad.addColorStop(0, "#1d2438");
+          floorGrad.addColorStop(1, "#141928");
+        } else {
+          floorGrad.addColorStop(0, "#212940");
+          floorGrad.addColorStop(1, "#171d2e");
+        }
+        ctx.fillStyle = floorGrad;
         ctx.fillRect(x, y, tileSize, tileSize);
-        ctx.strokeStyle = "#262e47";
-        ctx.lineWidth = Math.max(0.75, tileSize * 0.02);
-        ctx.strokeRect(x, y, tileSize, tileSize);
+
+        // Սալիկի վերին/ձախի լուսավոր եզր (bevel)
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.055)";
+        ctx.lineWidth = Math.max(1, tileSize * 0.02);
+        ctx.beginPath();
+        ctx.moveTo(x + 1, y + tileSize - 1);
+        ctx.lineTo(x + 1, y + 1);
+        ctx.lineTo(x + tileSize - 1, y + 1);
+        ctx.stroke();
+
+        // Սալիկի ներքևի/աջի մուգ կար
+        ctx.strokeStyle = "rgba(5, 7, 14, 0.65)";
+        ctx.beginPath();
+        ctx.moveTo(x + tileSize - 0.5, y + 1);
+        ctx.lineTo(x + tileSize - 0.5, y + tileSize - 0.5);
+        ctx.lineTo(x + 1, y + tileSize - 0.5);
+        ctx.stroke();
+
+        // Մանր քարե ճաքեր (կայուն՝ կախված կոորդինատից)
+        const tileHash = ((r * 73 + c * 137) % 19);
+        if (cell !== "#" && tileHash < 5) {
+          ctx.strokeStyle = "rgba(8, 11, 20, 0.45)";
+          ctx.lineWidth = Math.max(0.8, tileSize * 0.018);
+          ctx.beginPath();
+          if (tileHash === 0) {
+            ctx.moveTo(x + tileSize * 0.2, y + tileSize * 0.15);
+            ctx.lineTo(x + tileSize * 0.36, y + tileSize * 0.32);
+            ctx.lineTo(x + tileSize * 0.28, y + tileSize * 0.46);
+          } else if (tileHash === 2) {
+            ctx.moveTo(x + tileSize * 0.78, y + tileSize * 0.62);
+            ctx.lineTo(x + tileSize * 0.62, y + tileSize * 0.74);
+            ctx.lineTo(x + tileSize * 0.52, y + tileSize * 0.9);
+          } else {
+            ctx.moveTo(x + tileSize * 0.14, y + tileSize * 0.78);
+            ctx.lineTo(x + tileSize * 0.32, y + tileSize * 0.68);
+          }
+          ctx.stroke();
+        }
 
         // Պատի հարթ 2.5D ստվերը անմիջապես տակի հատակի վրա
         if (cell !== "#" && cell !== "O" && cell !== "_" && grid[r - 1]?.[c] === "#") {
-          ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-          ctx.fillRect(x, y, tileSize, Math.max(3, Math.round(tileSize * 0.17)));
+          const shGrad = ctx.createLinearGradient(x, y, x, y + Math.max(4, tileSize * 0.26));
+          shGrad.addColorStop(0, "rgba(0, 0, 0, 0.52)");
+          shGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = shGrad;
+          ctx.fillRect(x, y, tileSize, Math.max(4, tileSize * 0.26));
         }
 
         if (cell === "#") {
           const hasWallBelow = grid[r + 1]?.[c] === "#";
           const hasWallAbove = grid[r - 1]?.[c] === "#";
-          const sideH = Math.max(3, Math.round(tileSize * 0.22));
+          const sideH = Math.max(4, Math.round(tileSize * 0.24));
+          const topH = hasWallBelow ? tileSize : tileSize - sideH;
 
-          ctx.fillStyle = "#3a4566";
-          if (hasWallBelow) {
-            ctx.fillRect(x, y, tileSize, tileSize);
-          } else {
-            ctx.fillRect(x, y, tileSize, tileSize - sideH);
-            ctx.fillStyle = "#21283d";
-            ctx.fillRect(x, y + tileSize - sideH, tileSize, sideH);
-            ctx.fillStyle = "#121624";
-            ctx.fillRect(x, y + tileSize - 1, tileSize, 1);
+          // Պատի վերին մակերես՝ քարե/մետաղական գրադիենտով
+          const wallTopGrad = ctx.createLinearGradient(x, y, x, y + topH);
+          wallTopGrad.addColorStop(0, "#465273");
+          wallTopGrad.addColorStop(1, "#2d364f");
+          ctx.fillStyle = wallTopGrad;
+          ctx.fillRect(x, y, tileSize, topH);
+
+          // Վերին քարե սալերի բաժանման կարեր
+          ctx.strokeStyle = "rgba(12, 16, 28, 0.5)";
+          ctx.lineWidth = Math.max(1, tileSize * 0.025);
+          ctx.beginPath();
+          ctx.moveTo(x, y + topH * 0.52);
+          ctx.lineTo(x + tileSize, y + topH * 0.52);
+          const jointX = (r + c) % 2 === 0 ? x + tileSize * 0.5 : x + tileSize * 0.35;
+          ctx.moveTo(jointX, y);
+          ctx.lineTo(jointX, y + topH * 0.52);
+          ctx.moveTo(x + tileSize - (jointX - x), y + topH * 0.52);
+          ctx.lineTo(x + tileSize - (jointX - x), y + topH);
+          ctx.stroke();
+
+          // Եզրային մետաղական փոքր շեշտ (եթե վերևում պատ չկա)
+          if (!hasWallAbove) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+            ctx.fillRect(x, y, tileSize, Math.max(1.5, Math.round(tileSize * 0.055)));
           }
 
-          if (!hasWallAbove) {
-            ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-            ctx.fillRect(x, y, tileSize, Math.max(1, Math.round(tileSize * 0.05)));
+          // Պատի 2.5D առջևի կողային պատը (եթե ներքևում պատ չկա)
+          if (!hasWallBelow) {
+            const wallSideGrad = ctx.createLinearGradient(x, y + topH, x, y + tileSize);
+            wallSideGrad.addColorStop(0, "#232b40");
+            wallSideGrad.addColorStop(1, "#121724");
+            ctx.fillStyle = wallSideGrad;
+            ctx.fillRect(x, y + topH, tileSize, sideH);
+
+            // Կողային քարե բաժանում
+            ctx.strokeStyle = "rgba(5, 7, 14, 0.6)";
+            ctx.lineWidth = Math.max(1, tileSize * 0.025);
+            ctx.beginPath();
+            ctx.moveTo(x + tileSize * 0.5, y + topH);
+            ctx.lineTo(x + tileSize * 0.5, y + tileSize);
+            ctx.stroke();
+
+            // Անկյունային բարակ ընդգծում (topH եզր)
+            ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+            ctx.fillRect(x, y + topH, tileSize, 1);
+
+            // Հատակին կպչող մուգ գիծ
+            ctx.fillStyle = "#090c14";
+            ctx.fillRect(x, y + tileSize - 1, tileSize, 1);
           }
         } else if (cell === "O" || cell === "_") {
           drawPitCell(x, y, tileSize);
+        } else if (cell === "M") {
+          // Քիչ երևացող ական՝ շատ թույլ եզրագիծ և աղոտ կենտրոնական կետ
+          const mInset = tileSize * 0.28;
+          ctx.strokeStyle = "rgba(255, 123, 0, 0.16)";
+          ctx.lineWidth = Math.max(0.8, tileSize * 0.02);
+          ctx.strokeRect(x + mInset, y + mInset, Math.max(1, tileSize - mInset * 2), Math.max(1, tileSize - mInset * 2));
+
+          ctx.fillStyle = "rgba(255, 92, 108, 0.22)";
+          ctx.beginPath();
+          ctx.arc(tcx, tcy, Math.max(1.2, tileSize * 0.055), 0, Math.PI * 2);
+          ctx.fill();
         } else if (cell === "X") {
           const broken = isCrackedBroken(c, r, stepCount);
           const crackedOnce = crackedStepMap[`${c},${r}`] !== undefined;
@@ -1474,26 +1928,103 @@ function render(timestamp = 0) {
             ctx.stroke();
           }
         } else if (cell === "S") {
-          const sInset = tileSize * (0.15 + pulse * 0.025);
-          ctx.strokeStyle = "rgba(79, 140, 255, 0.55)";
-          ctx.lineWidth = lwBase;
-          ctx.strokeRect(x + sInset, y + sInset, Math.max(1, tileSize - sInset * 2), Math.max(1, tileSize - sInset * 2));
-        } else if (cell === "E") {
-          ctx.fillStyle = "rgba(0, 229, 160, 0.15)";
-          ctx.fillRect(x + padSmall, y + padSmall, Math.max(1, tileSize - padSmall * 2), Math.max(1, tileSize - padSmall * 2));
+          // 2.5D Մուտքի մետաղական հարթակ (Start Pad)
+          const pad = Math.max(2, tileSize * 0.1);
+          const innerSize = Math.max(1, tileSize - pad * 2);
 
-          ctx.strokeStyle = "#00e5a0";
-          ctx.lineWidth = lwBold;
-          ctx.strokeRect(x + padMed, y + padMed, Math.max(1, tileSize - padMed * 2), Math.max(1, tileSize - padMed * 2));
+          // Մուգ ներքին փոս/շրջանակ
+          ctx.fillStyle = "#111624";
+          ctx.fillRect(x + pad, y + pad, innerSize, innerSize);
 
-          const inset = tileSize * (0.24 + pulse * 0.045);
-          ctx.strokeStyle = "rgba(0, 229, 160, 0.72)";
-          ctx.lineWidth = Math.max(1, tileSize * 0.03);
-          ctx.strokeRect(x + inset, y + inset, Math.max(1, tileSize - inset * 2), Math.max(1, tileSize - inset * 2));
+          // Թեթև ուռուցիկ կապտավուն մետաղական սալիկ
+          const sGrad = ctx.createLinearGradient(x + pad, y + pad, x + tileSize - pad, y + tileSize - pad);
+          sGrad.addColorStop(0, "#293a59");
+          sGrad.addColorStop(1, "#182236");
+          ctx.fillStyle = sGrad;
+          const platePad = pad + tileSize * 0.05;
+          const plateSize = Math.max(1, tileSize - platePad * 2);
+          ctx.fillRect(x + platePad, y + platePad, plateSize, plateSize);
 
-          ctx.fillStyle = "rgba(0, 229, 160, 0.85)";
+          // 4 անկյունների փոքր գամեր
+          const rOff = pad + tileSize * 0.11;
+          ctx.fillStyle = "#6c84b3";
+          [
+            [x + rOff, y + rOff],
+            [x + tileSize - rOff, y + rOff],
+            [x + rOff, y + tileSize - rOff],
+            [x + tileSize - rOff, y + tileSize - rOff]
+          ].forEach(([rx, ry]) => {
+            ctx.beginPath();
+            ctx.arc(rx, ry, Math.max(1, tileSize * 0.022), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Կենտրոնական մեղմ իմպուլսող կապույտ օղակ
+          const ringR = tileSize * (0.2 + pulse * 0.025);
+          ctx.strokeStyle = "rgba(79, 140, 255, 0.75)";
+          ctx.lineWidth = Math.max(1.2, tileSize * 0.036);
           ctx.beginPath();
-          ctx.arc(tcx, tcy, Math.max(1, tileSize * (0.06 + pulse * 0.025)), 0, Math.PI * 2);
+          ctx.arc(tcx, tcy, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Ներքին խաչաձև/սլաքային նշան (տելեպորտի հիմք)
+          ctx.fillStyle = "rgba(79, 140, 255, 0.45)";
+          ctx.beginPath();
+          ctx.arc(tcx, tcy, Math.max(1.2, tileSize * 0.06), 0, Math.PI * 2);
+          ctx.fill();
+
+        } else if (cell === "E") {
+          // 2.5D Ելքի զրահապատ պորտալ-հարթակ (Exit Gate)
+          const pad = Math.max(2, tileSize * 0.08);
+          const innerSize = Math.max(1, tileSize - pad * 2);
+
+          // Մետաղական արտաքին շրջանակ
+          const eBaseGrad = ctx.createLinearGradient(x, y + pad, x, y + tileSize - pad);
+          eBaseGrad.addColorStop(0, "#1c3833");
+          eBaseGrad.addColorStop(1, "#0e1d1c");
+          ctx.fillStyle = eBaseGrad;
+          ctx.fillRect(x + pad, y + pad, innerSize, innerSize);
+
+          ctx.strokeStyle = "#2b6355";
+          ctx.lineWidth = Math.max(1, tileSize * 0.032);
+          ctx.strokeRect(x + pad, y + pad, innerSize, innerSize);
+
+          // 4 անկյունների ոսկեգույն/զմրուխտ գամեր
+          const rOff = pad + tileSize * 0.09;
+          ctx.fillStyle = "#5ee6b8";
+          [
+            [x + rOff, y + rOff],
+            [x + tileSize - rOff, y + rOff],
+            [x + rOff, y + tileSize - rOff],
+            [x + tileSize - rOff, y + tileSize - rOff]
+          ].forEach(([rx, ry]) => {
+            ctx.beginPath();
+            ctx.arc(rx, ry, Math.max(1, tileSize * 0.024), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Խորացված մուգ կենտրոն
+          const pitPad = pad + tileSize * 0.1;
+          const pitSize = Math.max(1, tileSize - pitPad * 2);
+          ctx.fillStyle = "#081211";
+          ctx.fillRect(x + pitPad, y + pitPad, pitSize, pitSize);
+
+          // Կենտրոնական անիմացվող զմրուխտ շրջանակներ
+          ctx.strokeStyle = "#00e5a0";
+          ctx.lineWidth = Math.max(1.4, tileSize * 0.04);
+          ctx.beginPath();
+          ctx.arc(tcx, tcy, tileSize * (0.21 + pulse * 0.03), 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(0, 229, 160, 0.55)";
+          ctx.lineWidth = Math.max(1, tileSize * 0.028);
+          const sqSize = tileSize * (0.16 + (1 - pulse) * 0.04);
+          ctx.strokeRect(tcx - sqSize / 2, tcy - sqSize / 2, sqSize, sqSize);
+
+          // Կենտրոնական կորիզ
+          ctx.fillStyle = "#00e5a0";
+          ctx.beginPath();
+          ctx.arc(tcx, tcy, Math.max(1.5, tileSize * (0.065 + pulse * 0.02)), 0, Math.PI * 2);
           ctx.fill();
         }
       });
@@ -1588,7 +2119,7 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
-  // 5. Կոճակներ, դռներ, կամուրջներ, բեկորներ և պորտալներ
+  // 5. Կոճակներ, դռներ (ռեալիստիկ 2.5D), կամուրջներ, բեկորներ և պորտալներ
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const cell = grid[r][c];
@@ -1627,30 +2158,156 @@ function render(timestamp = 0) {
         } else if (cell === "a" || cell === "b" || cell === "c") {
           const ch = cell.toUpperCase();
           const isPressed = active[ch];
-          ctx.fillStyle = CHANNEL_COLORS[ch];
-          ctx.beginPath();
-          ctx.arc(
+          const color = CHANNEL_COLORS[ch];
+
+          // Քարե/մետաղական քառակուսի հիմք (սալիկ)
+          const basePad = tileSize * 0.14;
+          ctx.fillStyle = "#161b29";
+          ctx.fillRect(x + basePad, y + basePad, tileSize - basePad * 2, tileSize - basePad * 2);
+          ctx.strokeStyle = "#2c354f";
+          ctx.lineWidth = Math.max(1, tileSize * 0.03);
+          ctx.strokeRect(x + basePad, y + basePad, tileSize - basePad * 2, tileSize - basePad * 2);
+
+          // Հիմքի 4 անկյունների փոքր պտուտակներ (գամեր)
+          const rOff = tileSize * 0.21;
+          ctx.fillStyle = "#4b556e";
+          [
+            [x + rOff, y + rOff],
+            [x + tileSize - rOff, y + rOff],
+            [x + rOff, y + tileSize - rOff],
+            [x + tileSize - rOff, y + tileSize - rOff]
+          ].forEach(([rx, ry]) => {
+            ctx.beginPath();
+            ctx.arc(rx, ry, Math.max(1, tileSize * 0.025), 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Կոճակի ստվերը (սեղմված ժամանակ գրեթե անհետանում է)
+          const capRadius = isPressed ? tileSize * 0.2 : tileSize * 0.23;
+          const capY = isPressed ? tcy + tileSize * 0.02 : tcy - tileSize * 0.04;
+
+          if (!isPressed) {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
+            ctx.beginPath();
+            ctx.arc(tcx, tcy + tileSize * 0.05, capRadius * 1.02, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Կոճակի գլխարկը՝ ծավալուն գրադիենտով
+          const btnGrad = ctx.createRadialGradient(
+            tcx - capRadius * 0.3,
+            capY - capRadius * 0.3,
+            capRadius * 0.1,
             tcx,
-            tcy,
-            isPressed ? tileSize * (0.19 + pulse * 0.02) : tileSize * (0.25 + pulse * 0.035),
-            0,
-            Math.PI * 2
+            capY,
+            capRadius
           );
+          btnGrad.addColorStop(0, "#ffffff");
+          btnGrad.addColorStop(0.22, color);
+          btnGrad.addColorStop(1, "#0f1420");
+
+          ctx.fillStyle = btnGrad;
+          ctx.beginPath();
+          ctx.arc(tcx, capY, capRadius, 0, Math.PI * 2);
           ctx.fill();
+
+          // Ալիքի նշանը (A: ○, B: △, C: □)
+          ctx.strokeStyle = "rgba(10, 14, 24, 0.65)";
+          ctx.lineWidth = Math.max(1, tileSize * 0.032);
+          const symR = tileSize * 0.08;
+          ctx.beginPath();
+          if (ch === "A") {
+            ctx.arc(tcx, capY, symR, 0, Math.PI * 2);
+          } else if (ch === "B") {
+            ctx.moveTo(tcx, capY - symR);
+            ctx.lineTo(tcx + symR, capY + symR * 0.8);
+            ctx.lineTo(tcx - symR, capY + symR * 0.8);
+            ctx.closePath();
+          } else {
+            ctx.rect(tcx - symR * 0.85, capY - symR * 0.85, symR * 1.7, symR * 1.7);
+          }
+          ctx.stroke();
         } else if (cell === "A" || cell === "B" || cell === "C") {
           const isOpen = active[cell];
-          ctx.strokeStyle = CHANNEL_COLORS[cell];
-          ctx.lineWidth = lwBase;
+          const color = CHANNEL_COLORS[cell];
+
           if (isOpen) {
-            const dash = Math.max(2, tileSize * 0.08);
-            ctx.setLineDash([dash, dash]);
-            ctx.lineDashOffset = -timestamp * 0.015;
+            // Բաց դուռ՝ հատակին մնում են երկու կողային մետաղական ուղղորդիչներ (ռելսեր)
+            const railW = Math.max(2, tileSize * 0.12);
+            ctx.fillStyle = "#22293d";
+            ctx.fillRect(x, y + tileSize * 0.08, railW, tileSize * 0.84);
+            ctx.fillRect(x + tileSize - railW, y + tileSize * 0.08, railW, tileSize * 0.84);
+
+            ctx.strokeStyle = color;
+            ctx.globalAlpha *= 0.45;
+            ctx.lineWidth = Math.max(1, tileSize * 0.03);
+            ctx.setLineDash([Math.max(2, tileSize * 0.08), Math.max(2, tileSize * 0.08)]);
             ctx.strokeRect(x + padMed, y + padMed, Math.max(1, tileSize - padMed * 2), Math.max(1, tileSize - padMed * 2));
             ctx.setLineDash([]);
           } else {
-            ctx.fillStyle = CHANNEL_COLORS[cell];
-            ctx.globalAlpha *= 0.74 + pulse * 0.08;
-            ctx.fillRect(x + padSmall, y + padSmall, Math.max(1, tileSize - padSmall * 2), Math.max(1, tileSize - padSmall * 2));
+            // Փակ ռեալիստիկ զրահադուռ՝ մետաղական շրջանակով, կարերով և գամերով
+            const pad = Math.max(1, tileSize * 0.05);
+            const sideH = Math.max(4, Math.round(tileSize * 0.18));
+            const doorW = tileSize - pad * 2;
+            const doorH = tileSize - pad * 2 - sideH;
+
+            // 2.5D ստորին հաստ եզր (դռան հաստությունը)
+            ctx.fillStyle = "#101420";
+            ctx.fillRect(x + pad, y + pad, doorW, tileSize - pad * 2);
+
+            // Դռան առջևի մետաղական մակերես՝ գրադիենտով
+            const doorGrad = ctx.createLinearGradient(x, y + pad, x, y + pad + doorH);
+            doorGrad.addColorStop(0, "#4b5575");
+            doorGrad.addColorStop(0.5, "#2b334b");
+            doorGrad.addColorStop(1, "#181e2e");
+            ctx.fillStyle = doorGrad;
+            ctx.fillRect(x + pad, y + pad, doorW, doorH);
+
+            // Մեջտեղի ուղղահայաց կար (երկփեղկ զրահադռան էֆեկտ)
+            ctx.strokeStyle = "rgba(10, 14, 24, 0.7)";
+            ctx.lineWidth = Math.max(1, tileSize * 0.035);
+            ctx.beginPath();
+            ctx.moveTo(tcx, y + pad);
+            ctx.lineTo(tcx, y + pad + doorH);
+            ctx.stroke();
+
+            // Վերևի լուսավոր եզր
+            ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
+            ctx.fillRect(x + pad, y + pad, doorW, Math.max(1.5, tileSize * 0.04));
+
+            // 4 անկյունների մետաղական գամեր
+            const bOff = pad + tileSize * 0.11;
+            ctx.fillStyle = "#8a95b5";
+            [
+              [x + bOff, y + bOff],
+              [x + tileSize - bOff, y + bOff],
+              [x + bOff, y + pad + doorH - tileSize * 0.11],
+              [x + tileSize - bOff, y + pad + doorH - tileSize * 0.11]
+            ].forEach(([bx, by]) => {
+              ctx.beginPath();
+              ctx.arc(bx, by, Math.max(1.1, tileSize * 0.03), 0, Math.PI * 2);
+              ctx.fill();
+            });
+
+            // Կենտրոնական գունավոր կողպեք / էներգետիկ կնիք
+            const lockY = y + pad + doorH * 0.5;
+            ctx.fillStyle = "#0f1320";
+            ctx.beginPath();
+            ctx.arc(tcx, lockY, tileSize * 0.16, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = Math.max(1.5, tileSize * 0.045);
+            ctx.beginPath();
+            ctx.arc(tcx, lockY, tileSize * 0.14, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Կողպեքի անցքը ներսում
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(tcx, lockY - tileSize * 0.025, Math.max(1.4, tileSize * 0.045), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillRect(tcx - tileSize * 0.02, lockY - tileSize * 0.01, tileSize * 0.04, tileSize * 0.08);
           }
         } else if (cell === "1" || cell === "2" || cell === "3") {
           const ch = cell === "1" ? "A" : cell === "2" ? "B" : "C";
@@ -1668,6 +2325,85 @@ function render(timestamp = 0) {
     }
   }
 
+  // 5.5 Լազերային ճառագայթներ և ճառագայթարձակներ
+  if (lvl && Array.isArray(lvl.lasers) && lvl.lasers.length > 0) {
+    lvl.lasers.forEach(laser => {
+      const activeLaser = isLaserActiveAtStep(laser, stepCount, active);
+      const beamCells = getLaserBeamCells(laser, stepCount, active);
+      const sx = laser.x * tileSize + tileSize / 2;
+      const sy = laser.y * tileSize + tileSize / 2;
+
+      if (activeLaser && beamCells.length > 0) {
+        const lastCell = beamCells[beamCells.length - 1];
+        const ex = lastCell.x * tileSize + tileSize / 2;
+        const ey = lastCell.y * tileSize + tileSize / 2;
+
+        ctx.save();
+        ctx.strokeStyle = LASER_COLOR;
+        ctx.lineWidth = Math.max(2, tileSize * (0.1 + pulse * 0.03));
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#ffe5ea";
+        ctx.lineWidth = Math.max(1, tileSize * 0.032);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.fillStyle = "#1a2030";
+      ctx.strokeStyle = laser.channel ? CHANNEL_COLORS[laser.channel] : LASER_COLOR;
+      ctx.lineWidth = Math.max(1.2, tileSize * 0.04);
+      ctx.beginPath();
+      ctx.arc(sx, sy, tileSize * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = activeLaser ? LASER_COLOR : "#475569";
+      ctx.beginPath();
+      ctx.arc(sx, sy, tileSize * 0.07, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // 5.6 Փլուզվող սալիկների անիմացիա (ականի շղթայական փլուզում)
+  if (collapsingTiles.length > 0) {
+    collapsingTiles.forEach(tile => {
+      if (tile.broken) return;
+      const tx = tile.x * tileSize;
+      const ty = tile.y * tileSize;
+      const cx = tx + tileSize / 2;
+      const cy = ty + tileSize / 2;
+      const p = tile.progress;
+
+      ctx.save();
+      if (p <= 0) {
+        ctx.fillStyle = tile.isCenter
+          ? "rgba(255, 42, 85, 0.28)"
+          : "rgba(255, 123, 0, 0.18)";
+        ctx.fillRect(tx, ty, tileSize, tileSize);
+      } else {
+        const scale = Math.max(0.05, 1 - p * 0.85);
+        ctx.globalAlpha *= 1 - p * 0.8;
+        ctx.translate(cx, cy + p * tileSize * 0.18);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = tile.isCenter ? "#4a1d28" : "#2e2438";
+        ctx.fillRect(-tileSize / 2, -tileSize / 2, tileSize, tileSize);
+        ctx.strokeStyle = tile.isCenter ? LASER_COLOR : MINE_COLOR;
+        ctx.lineWidth = Math.max(1, tileSize * 0.04);
+        ctx.strokeRect(-tileSize / 2, -tileSize / 2, tileSize, tileSize);
+      }
+      ctx.restore();
+    });
+  }
+
   // 6. Ալիքների էֆեկտներ
   ripples.forEach(r => {
     ctx.save();
@@ -1680,12 +2416,12 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
-  // 7. 2.5D Ստվերներ, հակաստվերներ և խաղացող՝ 100% անթափանց
+  // 7. 2.5D ստվերներ, հակաստվերներ և խաղացող՝ առանց ավելորդ փայլի
   shadows.forEach((_, idx) => {
     const color = SHADOW_COLORS[idx % SHADOW_COLORS.length];
     const vs = visualShadows[idx];
     if (vs) {
-      drawCharacter(vs.x, vs.y, color, 1, `S${idx + 1}`, pulse);
+      drawCharacter(vs.x, vs.y, color, 1, `S${idx + 1}`);
     }
   });
 
@@ -1693,7 +2429,7 @@ function render(timestamp = 0) {
     shadows.forEach((_, idx) => {
       const vrs = visualReverseShadows[idx];
       if (vrs) {
-        drawCharacter(vrs.x, vrs.y, REVERSE_COLOR, 1, `R${idx + 1}`, pulse);
+        drawCharacter(vrs.x, vrs.y, REVERSE_COLOR, 1, `R${idx + 1}`);
       }
     });
   }
@@ -1701,7 +2437,7 @@ function render(timestamp = 0) {
   const playerAppear = Math.max(0, Math.min(1, (levelRevealProgress - (startPos.y + startPos.x) * 0.55) / 2.2));
   if (playerAppear > 0.05 && playerFallScale > 0.04) {
     const playerColor = levelFailed
-      ? (failType === "paradox" ? REVERSE_COLOR : "#ff5c6c")
+      ? (failType === "paradox" ? REVERSE_COLOR : (failType === "laser" ? LASER_COLOR : (failType === "mine" ? MINE_COLOR : "#ff5c6c")))
       : "#4f8cff";
     drawCharacter(
       visualPlayer.x,
@@ -1709,7 +2445,6 @@ function render(timestamp = 0) {
       playerColor,
       playerAppear * playerFallScale,
       "ԵՍ",
-      pulse,
       playerFallScale
     );
   }
@@ -1725,7 +2460,7 @@ function render(timestamp = 0) {
     ctx.restore();
   });
 
-  // 9. Մթության շերտ
+  // 9. Մթության շերտ (միայն fog մակարդակների համար)
   if (lvl && lvl.fog && logicalWidth > 0 && logicalHeight > 0) {
     let resizedFog = false;
     if (fogCanvas.width !== logicalWidth || fogCanvas.height !== logicalHeight) {
@@ -1765,38 +2500,67 @@ function render(timestamp = 0) {
   renderFrameId = requestAnimationFrame(render);
 }
 
-function drawCharacter(gx, gy, color, alpha, label, pulse = 0.5, scaleMult = 1) {
+function drawCharacter(gx, gy, color, alpha, label, scaleMult = 1) {
   const cx = gx * tileSize + tileSize / 2;
   const cy = gy * tileSize + tileSize / 2;
-  const radius = Math.max(3, tileSize * 0.31 * Math.min(1, 0.5 + alpha * 0.5) * scaleMult);
-  const baseOffsetY = Math.max(1.5, tileSize * 0.06 * scaleMult);
+  const radius = Math.max(3.5, tileSize * 0.32 * Math.min(1, 0.5 + alpha * 0.5) * scaleMult);
+  const bodyY = cy - tileSize * 0.06 * scaleMult;
+  const shadowY = cy + tileSize * 0.14 * scaleMult;
 
   ctx.save();
   ctx.globalAlpha *= alpha;
 
-  // 2.5D հիմքի ստվեր՝ տպավորություն ստեղծելու համար, որ կերպարը կանգնած է հատակի վրա
-  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+  // 1. Խիտ 2.5D ստվեր հատակի վրա
+  ctx.fillStyle = "rgba(0, 0, 0, 0.58)";
   ctx.beginPath();
-  ctx.ellipse(cx, cy + baseOffsetY, radius * 0.96, radius * 0.72, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, shadowY, radius * 0.95, radius * 0.48, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = color;
+  // 2. Արտաքին մետաղական շրջանակ (բռնող հիմք)
+  ctx.fillStyle = "#161b29";
   ctx.beginPath();
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.arc(cx, bodyY, radius * 1.04, 0, Math.PI * 2);
   ctx.fill();
 
+  // 3. Գունավոր ծավալուն կորիզ (3D գրադիենտ՝ առանց արտաքին փայլի)
+  const coreGrad = ctx.createRadialGradient(
+    cx - radius * 0.32,
+    bodyY - radius * 0.32,
+    radius * 0.1,
+    cx,
+    bodyY,
+    radius
+  );
+  coreGrad.addColorStop(0, "#ffffff");
+  coreGrad.addColorStop(0.28, color);
+  coreGrad.addColorStop(1, "#0d111d");
+
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(cx, bodyY, radius * 0.92, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4. Ներքին բարակ մետաղական օղակ
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+  ctx.lineWidth = Math.max(1, tileSize * 0.025 * scaleMult);
+  ctx.beginPath();
+  ctx.arc(cx, bodyY, radius * 0.72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 5. Կենտրոնական մուգ տառի/նշանի հիմք + տեքստ
   if (tileSize >= 19) {
+    ctx.fillStyle = "rgba(10, 14, 24, 0.45)";
+    ctx.beginPath();
+    ctx.arc(cx, bodyY, radius * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = "#f4f6fb";
-    ctx.font = `bold ${Math.max(7, Math.floor(tileSize * 0.23 * scaleMult))}px sans-serif`;
+    ctx.font = `bold ${Math.max(7, Math.floor(tileSize * 0.22 * scaleMult))}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(label, cx, cy);
-  } else {
-    ctx.fillStyle = "#f4f6fb";
-    ctx.beginPath();
-    ctx.arc(cx, cy, Math.max(1, radius * 0.3), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillText(label, cx, bodyY + 0.5);
   }
+
   ctx.restore();
 }
 
@@ -1924,7 +2688,7 @@ document.querySelectorAll(".pad-btn").forEach((btn) => {
   });
 });
 
-const VALID_CELLS = new Set(["#", ".", "S", "E", "a", "b", "c", "A", "B", "C", "1", "2", "3", "+", "X", "O", "_", "P"]);
+const VALID_CELLS = new Set(["#", ".", "S", "E", "a", "b", "c", "A", "B", "C", "1", "2", "3", "+", "X", "O", "_", "P", "M"]);
 
 function validateAllLevels() {
   const issues = [];

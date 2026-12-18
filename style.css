@@ -1,17 +1,38 @@
 :root {
-  --bg: #0c0f18;
-  --panel: linear-gradient(180deg, #1b2030 0%, #141824 100%);
-  --panel-solid: #171b29;
-  --border: #2e364f;
-  --text: #eef2fb;
-  --muted: #9aa4c2;
-  --primary: #4f8cff;
-  --primary-hover: #3b76ea;
-  --danger: #ff5c6c;
-  --accent: #00e5a0;
-  --ch-a: #00e5a0;
-  --ch-b: #ff9f1c;
-  --ch-c: #38bdf8;
+  /* 2.5D կոնցեպտի հիմնական գունապնակ (Մուգ քար + Արույր + Ժամանակի կապտականաչ) */
+  --bg: #0b121e;
+  --bg-mid: #101b2c;
+  --panel: linear-gradient(180deg, #1b283a 0%, #111926 100%);
+  --panel-solid: #141e2d;
+  --panel-deep: #0c131f;
+  --panel-recess: linear-gradient(180deg, #0b111c 0%, #111a28 100%);
+
+  /* Արույրե/ոսկեգույն շրջանակներ */
+  --brass-hi: #f0d088;
+  --brass: #c59b4f;
+  --brass-mid: #8f6a30;
+  --brass-dark: #4c3518;
+  --brass-shadow: #1d1409;
+  --border: #3a4a61;
+  --border-brass: rgba(197, 155, 79, 0.58);
+
+  /* Տեքստեր */
+  --text: #f0e8d4;
+  --text-gold: #f0cb7e;
+  --muted: #93a7bf;
+
+  /* Խաղային գույներ */
+  --primary: #4ca3ff;
+  --primary-hover: #3589eb;
+  --cyan: #38e3d0;
+  --cyan-dim: rgba(56, 227, 208, 0.35);
+  --shadow-violet: #a875ff;
+  --danger: #f06474;
+  --accent: #2ee89e;
+  --gold: #efc262;
+  --ch-a: #2ee89e;
+  --ch-b: #f6a435;
+  --ch-c: #3ec3ff;
 }
 
 * {
@@ -23,16 +44,18 @@
 }
 
 body {
-  background: radial-gradient(circle at 50% 0%, #192136 0%, var(--bg) 62%);
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2296%22%20height=%2296%22%20viewBox=%220%200%2096%2096%22%3E%3Crect%20width=%2296%22%20height=%2296%22%20fill=%22none%22/%3E%3Cpath%20d=%22M0%2048h96M48%200v96%22%20stroke=%22%23ffffff%22%20stroke-opacity=%220.025%22%20stroke-width=%221%22/%3E%3Cpath%20d=%22M24%2024l24-24%2024%2024-24%2024z%22%20fill=%22none%22%20stroke=%22%23c89e52%22%20stroke-opacity=%220.03%22%20stroke-width=%221%22/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 0%, #1c2c44 0%, #0e1726 48%, #070c14 100%);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Noto Sans Armenian", "Sylfaen", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: hidden;
-  padding: 12px;
+  padding: 14px;
 }
 
 .hidden {
@@ -41,58 +64,159 @@ body {
 
 .game-wrapper {
   width: 100%;
-  max-width: 680px;
+  max-width: 1120px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 #game-screen {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
-/* Գլխավոր մենյուի 2.5D ոճեր */
+/* =====================================================================
+   ԸՆԴՀԱՆՈՒՐ ԱՐՈՒՅՐԵ ԵՎ ՔԱՐԵ ԴԵԿՈՐԱՏԻՎ ՇՐՋԱՆԱԿՆԵՐ
+   ===================================================================== */
+.frame-corner {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2064%2064%22%3E%3Cdefs%3E%3CradialGradient%20id=%22b%22%20cx=%2235%25%22%20cy=%2230%25%22%20r=%2270%25%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%23f0d28b%22/%3E%3Cstop%20offset=%2245%25%22%20stop-color=%22%23c3984d%22/%3E%3Cstop%20offset=%2280%25%22%20stop-color=%22%237c5a27%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%233c2a12%22/%3E%3C/radialGradient%3E%3CradialGradient%20id=%22h%22%20cx=%2240%25%22%20cy=%2235%25%22%20r=%2265%25%22%3E%3Cstop%20offset=%220%25%22%20stop-color=%22%233a4c62%22/%3E%3Cstop%20offset=%2260%25%22%20stop-color=%22%23192331%22/%3E%3Cstop%20offset=%22100%25%22%20stop-color=%22%230b1018%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect%20x=%222%22%20y=%222%22%20width=%2260%22%20height=%2260%22%20rx=%228%22%20fill=%22%23182230%22%20stroke=%22%239d783b%22%20stroke-width=%223%22/%3E%3Crect%20x=%226%22%20y=%226%22%20width=%2252%22%20height=%2252%22%20rx=%225%22%20fill=%22%23111924%22%20stroke=%22%23523c1b%22%20stroke-width=%221.5%22/%3E%3Cg%20transform=%22translate(32%2032)%22%3E%3Cg%20fill=%22url(%23b)%22%20stroke=%22%232e200d%22%20stroke-width=%221.2%22%3E%3Crect%20x=%22-5.5%22%20y=%22-23%22%20width=%2211%22%20height=%2246%22%20rx=%222%22/%3E%3Crect%20x=%22-5.5%22%20y=%22-23%22%20width=%2211%22%20height=%2246%22%20rx=%222%22%20transform=%22rotate(45)%22/%3E%3Crect%20x=%22-5.5%22%20y=%22-23%22%20width=%2211%22%20height=%2246%22%20rx=%222%22%20transform=%22rotate(90)%22/%3E%3Crect%20x=%22-5.5%22%20y=%22-23%22%20width=%2211%22%20height=%2246%22%20rx=%222%22%20transform=%22rotate(135)%22/%3E%3C/g%3E%3Ccircle%20r=%2217.5%22%20fill=%22url(%23b)%22%20stroke=%22%232e200d%22%20stroke-width=%221.4%22/%3E%3Ccircle%20r=%2212.5%22%20fill=%22url(%23h)%22%20stroke=%22%23d9b468%22%20stroke-width=%221.4%22/%3E%3Ccircle%20r=%225.5%22%20fill=%22url(%23b)%22%20stroke=%22%232b1e0c%22%20stroke-width=%221.2%22/%3E%3Ccircle%20r=%222.1%22%20fill=%22%23161f2c%22/%3E%3C/g%3E%3Ccircle%20cx=%2210%22%20cy=%2210%22%20r=%221.8%22%20fill=%22%23d9b468%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2210%22%20r=%221.8%22%20fill=%22%23d9b468%22/%3E%3Ccircle%20cx=%2210%22%20cy=%2254%22%20r=%221.8%22%20fill=%22%23d9b468%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2254%22%20r=%221.8%22%20fill=%22%23d9b468%22/%3E%3C/svg%3E");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.72));
+}
+
+.corner-tl { top: -2px; left: -2px; }
+.corner-tr { top: -2px; right: -2px; transform: scaleX(-1); }
+.corner-bl { bottom: -2px; left: -2px; transform: scaleY(-1); }
+.corner-br { bottom: -2px; right: -2px; transform: scale(-1, -1); }
+
+.frame-pipe {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -1px 2px rgba(4, 24, 28, 0.8),
+    0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.pipe-top,
+.pipe-bottom {
+  left: 50px;
+  right: 50px;
+  height: 8px;
+  background:
+    linear-gradient(
+      90deg,
+      #8d6830 0%, #c9a156 2%, #4a3418 3.5%,
+      #168a86 4.5%, #46f1de 14%, #1eb8ad 26%,
+      #4a3418 27%, #c9a156 28.5%, #4a3418 30%,
+      transparent 30.5%, transparent 69.5%,
+      #4a3418 70%, #c9a156 71.5%, #4a3418 73%,
+      #1eb8ad 74%, #46f1de 86%, #168a86 95.5%,
+      #4a3418 96.5%, #c9a156 98%, #8d6830 100%
+    );
+}
+
+.pipe-top { top: 7px; }
+.pipe-bottom { bottom: 7px; }
+
+.pipe-left,
+.pipe-right {
+  top: 50px;
+  bottom: 50px;
+  width: 8px;
+  background:
+    linear-gradient(
+      180deg,
+      #8d6830 0%, #c9a156 3%, #4a3418 5%,
+      #168a86 6.5%, #46f1de 18%, #1eb8ad 31%,
+      #4a3418 32%, #c9a156 34%, #4a3418 36%,
+      transparent 36.5%, transparent 63.5%,
+      #4a3418 64%, #c9a156 66%, #4a3418 68%,
+      #1eb8ad 69%, #46f1de 82%, #168a86 93.5%,
+      #4a3418 95%, #c9a156 97%, #8d6830 100%
+    );
+}
+
+.pipe-left { left: 7px; }
+.pipe-right { right: 7px; }
+
+/* =====================================================================
+   ԳԼԽԱՎՈՐ ՄԵՆՅՈՒԻ 2.5D ՈՃԵՐ
+   ===================================================================== */
 .menu-screen {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 12px 0;
+  padding: 14px 0;
+  width: 100%;
 }
 
 .menu-card {
+  position: relative;
   width: 100%;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 4px solid #090b12;
-  border-radius: 18px;
-  padding: 28px 22px;
+  max-width: 660px;
+  margin: 0 auto;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 227, 208, 0.08) 0%, transparent 55%),
+    var(--panel);
+  border: 2px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 5px solid var(--brass-shadow);
+  border-radius: 16px;
+  padding: 36px 30px 30px;
   text-align: center;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+  box-shadow:
+    inset 0 0 0 2px rgba(12, 19, 31, 0.9),
+    inset 0 0 0 3px rgba(197, 155, 79, 0.25),
+    0 22px 48px rgba(0, 0, 0, 0.68);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+.frame-panel .frame-corner {
+  width: 28px;
+  height: 28px;
+}
+
 .menu-badge {
-  font-size: 0.75rem;
+  align-self: center;
+  padding: 4px 14px;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 2px;
-  color: var(--primary);
+  letter-spacing: 2.2px;
+  color: #a9d5f4;
+  background: linear-gradient(180deg, #1b2c42 0%, #101927 100%);
+  border: 1px solid rgba(197, 155, 79, 0.55);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .menu-card h1 {
-  font-size: 1.7rem;
+  font-size: 1.85rem;
   font-weight: 800;
+  color: var(--text-gold);
+  letter-spacing: 0.6px;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
 .menu-desc {
   color: var(--muted);
   font-size: 0.92rem;
-  line-height: 1.5;
-  max-width: 460px;
+  line-height: 1.55;
+  max-width: 480px;
   margin: 0 auto;
 }
 
@@ -102,7 +226,7 @@ body {
   gap: 10px;
   max-width: 340px;
   width: 100%;
-  margin: 6px auto 0;
+  margin: 8px auto 0;
 }
 
 .menu-btn-main {
@@ -112,19 +236,21 @@ body {
 
 .sub-panel {
   margin-top: 8px;
-  background: rgba(9, 11, 18, 0.65);
-  border: 1px solid var(--border);
-  border-bottom: 3px solid #07090f;
+  background: var(--panel-recess);
+  border: 1px solid var(--border-brass);
+  border-bottom: 3px solid #070c14;
   border-radius: 12px;
   padding: 16px;
   text-align: left;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 .sub-panel h3 {
   font-size: 0.95rem;
-  color: var(--accent);
+  color: var(--text-gold);
   margin-bottom: 10px;
   text-align: center;
+  letter-spacing: 0.4px;
 }
 
 .progress-summary {
@@ -148,20 +274,21 @@ body {
   justify-content: center;
   gap: 2px;
   padding: 8px 2px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  border-bottom: 3px solid #0b0e17;
-  background: var(--panel-solid);
+  border-radius: 8px;
+  border: 1px solid rgba(197, 155, 79, 0.35);
+  border-bottom: 3px solid #080d16;
+  background: linear-gradient(180deg, #1d293b 0%, #131b28 100%);
   color: var(--text);
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
   touch-action: manipulation;
   transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
 .level-choice-btn:not(:disabled):hover {
-  border-color: var(--primary);
-  background: rgba(79, 140, 255, 0.2);
+  border-color: var(--brass-hi);
+  background: linear-gradient(180deg, #273952 0%, #182538 100%);
 }
 
 .level-choice-btn:not(:disabled):active {
@@ -170,13 +297,13 @@ body {
 }
 
 .level-choice-btn.completed {
-  border-color: rgba(0, 229, 160, 0.45);
-  background: rgba(0, 229, 160, 0.08);
+  border-color: rgba(46, 232, 158, 0.55);
+  background: linear-gradient(180deg, rgba(46, 232, 158, 0.16) 0%, rgba(16, 36, 34, 0.85) 100%);
 }
 
 .level-choice-btn:disabled,
 .level-choice-btn.locked {
-  opacity: 0.42;
+  opacity: 0.4;
   cursor: not-allowed;
   filter: grayscale(0.7);
 }
@@ -184,7 +311,7 @@ body {
 .level-stars {
   font-size: 0.68rem;
   letter-spacing: 1px;
-  color: #fbbf24;
+  color: var(--gold);
   min-height: 12px;
 }
 
@@ -195,7 +322,7 @@ body {
   gap: 8px;
   font-size: 0.86rem;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .rules-list strong {
@@ -203,131 +330,218 @@ body {
 }
 
 .rules-list code {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--text);
+  background: rgba(240, 203, 126, 0.1);
+  border: 1px solid rgba(197, 155, 79, 0.3);
+  color: var(--text-gold);
   border-radius: 4px;
-  padding: 0 4px;
+  padding: 0 5px;
   font-size: 0.82em;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.ch-tag {
-  font-weight: 600;
-}
+.ch-tag { font-weight: 600; }
+.ch-tag.ch-a { color: var(--ch-a); }
+.ch-tag.ch-b { color: var(--ch-b); }
+.ch-tag.ch-c { color: var(--ch-c); }
 
-.ch-tag.ch-a {
-  color: var(--ch-a);
-}
-
-.ch-tag.ch-b {
-  color: var(--ch-b);
-}
-
-.ch-tag.ch-c {
-  color: var(--ch-c);
-}
-
-/* HUD և 2.5D Խաղադաշտ */
+/* =====================================================================
+   ՎԵՐԵՎԻ HUD (3 Արույրե Մոդուլներ)
+   ===================================================================== */
 .hud {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  border-bottom: 3px solid #090b12;
-  border-radius: 14px;
-  padding: 12px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
   gap: 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  width: 100%;
+  min-width: 0;
 }
 
-.title-block {
+.hud-module {
+  position: relative;
+  background: var(--panel);
+  border: 1.5px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 3px solid var(--brass-shadow);
+  border-radius: 10px;
+  padding: 7px 12px;
   display: flex;
   align-items: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 185, 0.16),
+    inset 0 -1px 6px rgba(0, 0, 0, 0.45),
+    0 8px 18px rgba(0, 0, 0, 0.42);
+  min-width: 0;
+}
+
+/* Ձախ մոդուլ՝ վերնագիր + մակարդակ */
+.title-block {
   gap: 12px;
+  padding: 7px 14px;
+  justify-content: space-between;
 }
 
 .title-text {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-right: 12px;
+  border-right: 1px solid rgba(197, 155, 79, 0.35);
 }
 
 .title-block h1 {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.3px;
+  color: var(--text-gold);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
 }
 
 .title-block .subtitle {
-  font-size: 0.66rem;
-  color: var(--primary);
+  font-size: 0.56rem;
+  color: #a9d0ee;
   font-weight: 700;
-  letter-spacing: 1.4px;
+  letter-spacing: 1.5px;
+  padding: 1px 7px;
+  background: linear-gradient(180deg, #1b2d44 0%, #101b2a 100%);
+  border: 1px solid rgba(197, 155, 79, 0.38);
+  border-radius: 3px;
 }
 
-.btn-mute {
+.level-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  min-width: 66px;
+  box-shadow: none;
+}
+
+.level-stat-box .stat-label {
+  font-size: 0.58rem;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+
+.level-stat-box .stat-label::after {
+  content: none;
+}
+
+.level-stat-box .stat-value {
+  font-size: 1rem;
+  color: var(--text);
+  margin-top: 1px;
   white-space: nowrap;
-  flex-shrink: 0;
 }
 
+/* Կենտրոնական մոդուլ՝ քայլեր, ստվերներ, PAR */
 .stats {
   display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  flex-wrap: nowrap;
 }
 
 .stat-box {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  background: rgba(7, 9, 15, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 2px solid #06070c;
-  padding: 6px 10px;
-  border-radius: 9px;
-  min-width: 64px;
+  justify-content: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 6px;
+  min-width: 0;
+  white-space: nowrap;
 }
 
-.par-stat-box .stat-label {
-  color: #fbbf24;
+.stats .stat-box + .stat-box {
+  border-left: 1px solid rgba(197, 155, 79, 0.24);
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shadow-icon {
+  color: var(--shadow-violet);
+}
+
+.par-icon {
+  color: var(--gold);
 }
 
 .stat-label {
-  font-size: 0.66rem;
-  color: var(--muted);
+  font-size: 0.68rem;
+  color: #b7c6d9;
   text-transform: uppercase;
+  letter-spacing: 0.4px;
+  font-weight: 700;
+}
+
+.stat-label::after {
+  content: ":";
+}
+
+.par-stat-box .stat-label {
+  color: var(--text-gold);
 }
 
 .stat-value {
-  font-size: 0.92rem;
-  font-weight: 700;
-  margin-top: 2px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
+.moves-stat-box .stat-value {
+  color: #f6eedb;
+}
+
+.shadows-stat-box .stat-value {
+  color: #dfd0ff;
+}
+
+.par-stat-box .stat-value {
+  color: #ffe3a1;
+}
+
+/* Աջ մոդուլ՝ կառավարման կոճակների շարք */
 .actions {
   display: flex;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px 8px;
 }
 
-.actions .btn {
-  flex: 1;
-}
-
+/* =====================================================================
+   ԿՈՃԱԿՆԵՐ
+   ===================================================================== */
 .btn {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 3px solid rgba(0, 0, 0, 0.45);
-  border-radius: 9px;
+  border: 1px solid rgba(197, 155, 79, 0.45);
+  border-bottom: 3px solid #090e17;
+  border-radius: 7px;
   padding: 8px 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
-  color: #fff;
+  color: var(--text);
+  font-family: inherit;
   touch-action: manipulation;
-  transition: transform 0.08s ease, background 0.2s ease, opacity 0.2s ease, border-bottom-width 0.08s ease;
+  transition: transform 0.08s ease, background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease, border-bottom-width 0.08s ease;
 }
 
 .btn:active {
@@ -338,37 +552,44 @@ body {
 .btn:focus-visible,
 .level-choice-btn:focus-visible,
 .pad-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
 
 .btn.primary {
-  background: linear-gradient(180deg, #5d96ff 0%, var(--primary) 100%);
-  border-bottom-color: #2453b5;
+  background: linear-gradient(180deg, #3c98eb 0%, #1e6bc2 100%);
+  border-color: #7cc0ff;
+  border-bottom-color: #0e386d;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .btn.primary:hover {
-  background: linear-gradient(180deg, #6ba0ff 0%, var(--primary-hover) 100%);
+  background: linear-gradient(180deg, #52a6f2 0%, #2677d4 100%);
 }
 
 .btn.secondary {
-  background: linear-gradient(180deg, #323952 0%, #262c40 100%);
-  border-bottom-color: #131622;
+  background: linear-gradient(180deg, #27364b 0%, #182332 100%);
+  border-color: rgba(197, 155, 79, 0.42);
+  border-bottom-color: #0b111a;
+  color: var(--text);
 }
 
 .btn.secondary:hover {
-  background: linear-gradient(180deg, #3c4563 0%, #2e364f 100%);
+  background: linear-gradient(180deg, #31445e 0%, #1f2d40 100%);
+  border-color: var(--brass-hi);
 }
 
 .btn.danger {
-  background: linear-gradient(180deg, rgba(255, 92, 108, 0.28) 0%, rgba(255, 92, 108, 0.16) 100%);
-  color: var(--danger);
-  border: 1px solid rgba(255, 92, 108, 0.4);
-  border-bottom: 3px solid rgba(120, 22, 32, 0.75);
+  background: linear-gradient(180deg, #3b242c 0%, #24151c 100%);
+  color: #ff9aa6;
+  border-color: rgba(240, 100, 116, 0.48);
+  border-bottom-color: #14090d;
 }
 
 .btn.danger:hover {
-  background: linear-gradient(180deg, rgba(255, 92, 108, 0.36) 0%, rgba(255, 92, 108, 0.22) 100%);
+  background: linear-gradient(180deg, #4f2c36 0%, #301a23 100%);
+  border-color: #ff7e8d;
 }
 
 .btn:disabled {
@@ -380,37 +601,324 @@ body {
 }
 
 .btn.primary:disabled:hover {
-  background: linear-gradient(180deg, #5d96ff 0%, var(--primary) 100%);
+  background: linear-gradient(180deg, #3c98eb 0%, #1e6bc2 100%);
 }
 
 .btn.secondary:disabled:hover {
-  background: linear-gradient(180deg, #323952 0%, #262c40 100%);
+  background: linear-gradient(180deg, #27364b 0%, #182332 100%);
+  border-color: rgba(197, 155, 79, 0.42);
 }
 
 .btn.danger:disabled:hover {
-  background: linear-gradient(180deg, rgba(255, 92, 108, 0.28) 0%, rgba(255, 92, 108, 0.16) 100%);
+  background: linear-gradient(180deg, #3b242c 0%, #24151c 100%);
+  border-color: rgba(240, 100, 116, 0.48);
 }
 
+.hud-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 5px 9px;
+  min-height: 40px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-btn .btn-main-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.hud-btn .btn-ico {
+  flex-shrink: 0;
+  opacity: 0.92;
+}
+
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 14px;
+  padding: 0 4px;
+  font-size: 0.58rem;
+  font-weight: 800;
+  line-height: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: var(--text-gold);
+  background: rgba(9, 14, 22, 0.85);
+  border: 1px solid rgba(197, 155, 79, 0.55);
+  border-radius: 999px;
+}
+
+.hint-button {
+  background: linear-gradient(180deg, #3a3121 0%, #241d12 100%);
+  border-color: rgba(239, 194, 98, 0.65);
+  color: #ffe39e;
+}
+
+.hint-button:hover {
+  background: linear-gradient(180deg, #4b3e26 0%, #302616 100%);
+  border-color: var(--brass-hi);
+}
+
+.btn-mute {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* =====================================================================
+   ԿԵՆՏՐՈՆԱԿԱՆ 3-ՍՅՈՒՆԱԿ ԲԵՄ (Ձախ վահանակ + 2.5D դաշտ + Աջ վահանակ)
+   ===================================================================== */
+.game-stage {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 78px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.side-panel-left {
+  justify-self: end;
+}
+
+.side-panel-right {
+  justify-self: start;
+}
+
+.side-pipe {
+  width: 8px;
+  height: clamp(40px, 8vh, 78px);
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    #115c5b 0%,
+    #3cead6 45%,
+    #158c86 100%
+  );
+  border: 1px solid rgba(197, 155, 79, 0.55);
+  box-shadow:
+    inset 0 0 3px rgba(255, 255, 255, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.55);
+  position: relative;
+}
+
+.side-pipe::before,
+.side-pipe::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #5e431f 0%, #e1bd72 50%, #5e431f 100%);
+  border: 1px solid #2b1d0b;
+}
+
+.side-pipe::before { top: -2px; }
+.side-pipe::after { bottom: -2px; }
+
+.side-panel-inner {
+  width: 100%;
+  background: var(--panel);
+  border: 1.5px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 3px solid var(--brass-shadow);
+  border-radius: 10px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(10, 15, 24, 0.85),
+    0 10px 22px rgba(0, 0, 0, 0.5);
+}
+
+/* Ձախ վահանակ՝ Խաղացող և Ստվերների ցանկ */
+.side-player-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(197, 155, 79, 0.28);
+}
+
+.side-player-badge svg:first-child {
+  color: var(--gold);
+}
+
+.side-player-badge svg:last-child {
+  color: var(--primary);
+}
+
+.shadow-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.shadow-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: rgba(11, 16, 26, 0.62);
+  border: 1px solid rgba(168, 117, 255, 0.22);
+  color: #a998d6;
+  font-size: 0.78rem;
+  font-weight: 800;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.shadow-slot-label {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+
+.shadow-slot-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--shadow-violet);
+}
+
+.shadow-slot.active {
+  border-color: rgba(182, 136, 255, 0.8);
+  background: rgba(168, 117, 255, 0.16);
+  color: #e6d7ff;
+}
+
+.shadow-slot.inactive,
+.shadow-slot.unused {
+  opacity: 0.36;
+  filter: grayscale(0.5);
+}
+
+/* Աջ վահանակ՝ A, B, C ալիքների լամպիկներ */
+.channel-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.channel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 6px;
+  border-radius: 6px;
+  background: rgba(11, 16, 26, 0.62);
+  border: 1px solid rgba(147, 167, 191, 0.18);
+}
+
+.channel-code {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #b7c8dd;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.channel-led {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #243041 0%, #0b1018 75%);
+  border: 1.5px solid #596c82;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.85);
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.channel-item[data-channel="A"].active .channel-code { color: #8af7cc; }
+.channel-item[data-channel="B"].active .channel-code { color: #ffd089; }
+.channel-item[data-channel="C"].active .channel-code { color: #9ce0ff; }
+
+.channel-item[data-channel="A"].active .channel-led,
+#channel-led-A.active {
+  background: radial-gradient(circle at 35% 30%, #b4ffdf 0%, var(--ch-a) 55%, #0d6e49 100%);
+  border-color: #9bfcd2;
+  box-shadow: 0 0 6px rgba(46, 232, 158, 0.55);
+}
+
+.channel-item[data-channel="B"].active .channel-led,
+#channel-led-B.active {
+  background: radial-gradient(circle at 35% 30%, #ffe3b0 0%, var(--ch-b) 55%, #8f5008 100%);
+  border-color: #ffd387;
+  box-shadow: 0 0 6px rgba(246, 164, 53, 0.55);
+}
+
+.channel-item[data-channel="C"].active .channel-led,
+#channel-led-C.active {
+  background: radial-gradient(circle at 35% 30%, #c4efff 0%, var(--ch-c) 55%, #0f5f8a 100%);
+  border-color: #9de1ff;
+  box-shadow: 0 0 6px rgba(62, 195, 255, 0.55);
+}
+
+/* =====================================================================
+   2.5D ՔԱՐԵ ԵՎ ԱՐՈՒՅՐԵ ԽԱՂԱԴԱՇՏԻ ՇՐՋԱՆԱԿ
+   ===================================================================== */
 .board-container {
   position: relative;
   overflow: hidden;
   max-width: 100%;
-  background: linear-gradient(180deg, #22283d 0%, #141825 100%);
-  border: 1px solid #384161;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  border-bottom: 5px solid #080a10;
-  border-radius: 16px;
-  padding: 12px;
+  min-width: 0;
+  background: linear-gradient(180deg, #2b313e 0%, #1c222d 50%, #141922 100%);
+  border: 2px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 5px solid var(--brass-shadow);
+  border-radius: 14px;
+  padding: 24px;
   box-shadow:
-    0 18px 38px rgba(0, 0, 0, 0.58),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 0 0 2px #101620,
+    inset 0 0 0 4px rgba(197, 155, 79, 0.35),
+    inset 0 12px 24px rgba(0, 0, 0, 0.5),
+    0 20px 44px rgba(0, 0, 0, 0.65);
+}
+
+.board-frame-25d::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(197, 155, 79, 0.42);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .board-scroll {
+  position: relative;
+  z-index: 2;
   width: 100%;
   min-width: 0;
   overflow: auto;
   display: flex;
+  border-radius: 6px;
+  background: #101621;
+  border: 1px solid rgba(14, 20, 30, 0.95);
+  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 canvas {
@@ -418,58 +926,61 @@ canvas {
   margin: auto;
   max-width: 100%;
   height: auto;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: #121622;
-  box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+  background: #151b26;
   touch-action: none;
 }
 
+/* Հաղթանակի / Պարադոքսի պատուհան */
 .overlay {
   position: absolute;
   inset: 0;
   overflow-y: auto;
-  background: rgba(12, 14, 22, 0.86);
+  background: rgba(8, 13, 21, 0.86);
   backdrop-filter: blur(4px);
-  border-radius: 16px;
+  border-radius: 12px;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 20px;
-  z-index: 10;
+  z-index: 20;
 }
 
 .overlay-card {
   background: var(--panel);
-  border: 1px solid var(--border);
-  border-bottom: 4px solid #080a11;
+  border: 2px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 4px solid var(--brass-shadow);
   border-radius: 14px;
   padding: 24px;
   text-align: center;
-  max-width: 340px;
+  max-width: 350px;
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 0 0 1px rgba(10, 15, 24, 0.85),
+    0 18px 40px rgba(0, 0, 0, 0.68);
 }
 
 .overlay-card h2 {
   font-size: 1.3rem;
-  color: var(--accent);
+  color: var(--text-gold);
 }
 
 .overlay-card p {
   font-size: 0.9rem;
   color: var(--muted);
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .win-stars {
-  font-size: 1.7rem;
+  font-size: 1.75rem;
   letter-spacing: 6px;
-  color: #fbbf24;
+  color: var(--gold);
   margin: 2px 0;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 .par-info {
@@ -477,47 +988,110 @@ canvas {
   color: var(--muted);
 }
 
-/* Ժամանակային սանդղակ (Timeline) */
+/* =====================================================================
+   ՆԵՐՔԵՎԻ ԺԱՄԱՆԱԿԱՅԻՆ ՍԱՆԴՂԱԿ (TIMELINE RAIL)
+   ===================================================================== */
+.controls-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
 .timeline-bar {
+  position: relative;
   width: 100%;
   background: var(--panel);
-  border: 1px solid var(--border);
-  border-bottom: 3px solid #090b12;
-  border-radius: 11px;
-  padding: 8px 12px;
+  border: 1.5px solid var(--brass);
+  border-top-color: var(--brass-hi);
+  border-bottom: 3px solid var(--brass-shadow);
+  border-radius: 10px;
+  padding: 9px 14px 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 185, 0.14),
+    0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .timeline-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 
 .timeline-title {
-  color: var(--text);
+  color: var(--text-gold);
 }
 
 .timeline-meta {
-  color: var(--primary);
+  color: #a9d5f4;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.timeline-play-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #8fd3f8;
+  background: linear-gradient(180deg, #1b2c42 0%, #101927 100%);
+  border: 1px solid rgba(197, 155, 79, 0.45);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.timeline-track-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .timeline-track {
   position: relative;
-  height: 18px;
+  height: 22px;
   display: flex;
   align-items: center;
   gap: 3px;
-  background: rgba(7, 9, 15, 0.65);
+  background: var(--panel-deep);
+  border: 1px solid rgba(197, 155, 79, 0.28);
   border-radius: 6px;
-  padding: 2px 4px;
+  padding: 2px 5px;
   overflow: hidden;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+.timeline-track::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 50%;
+  height: 1.5px;
+  transform: translateY(-50%);
+  background: linear-gradient(90deg, rgba(168, 117, 255, 0.35), rgba(239, 194, 98, 0.4), rgba(56, 227, 208, 0.35));
+  pointer-events: none;
+  z-index: 0;
 }
 
 .timeline-slot {
@@ -525,38 +1099,78 @@ canvas {
   height: 100%;
   min-width: 4px;
   border-radius: 3px;
-  background: rgba(154, 164, 194, 0.14);
+  background: rgba(147, 167, 191, 0.08);
+  border-right: 1px solid rgba(197, 155, 79, 0.14);
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.timeline-slot:last-child {
+  border-right: none;
+}
+
 .timeline-slot.past {
-  background: rgba(79, 140, 255, 0.42);
+  background: linear-gradient(90deg, rgba(121, 90, 224, 0.34), rgba(76, 163, 255, 0.38));
 }
 
 .timeline-slot.current {
-  background: var(--primary);
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.35);
+  background: linear-gradient(180deg, #f7d98c 0%, #c99238 100%);
+  box-shadow: inset 0 -2px 0 rgba(70, 44, 10, 0.6);
 }
 
 .timeline-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
-/* Կառավարման և հուշումների հատված */
-.controls-area {
+.timeline-scale {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 0 5px;
 }
 
+.timeline-scale:empty {
+  display: none;
+}
+
+.timeline-tick {
+  flex: 1;
+  min-width: 4px;
+  text-align: center;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  padding-top: 3px;
+  position: relative;
+}
+
+.timeline-tick::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 3px;
+  transform: translateX(-50%);
+  background: rgba(197, 155, 79, 0.45);
+}
+
+.timeline-tick.current {
+  color: var(--text-gold);
+}
+
+/* =====================================================================
+   ՀՈՒՇՈՒՄ ԵՎ ՀՊՈՒՄԱՅԻՆ ԿԱՌԱՎԱՐՈՒՄ
+   ===================================================================== */
 .hint-row {
   display: flex;
   align-items: stretch;
@@ -567,21 +1181,16 @@ canvas {
 .hint {
   flex: 1;
   min-width: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
+  font-size: 0.84rem;
+  color: #b7c6d9;
   text-align: center;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-bottom: 3px solid #090b12;
-  padding: 10px 14px;
-  border-radius: 10px;
-  line-height: 1.4;
-}
-
-.hint-button {
-  flex: 0 0 auto;
-  align-self: stretch;
-  white-space: nowrap;
+  background: var(--panel-recess);
+  border: 1px solid rgba(197, 155, 79, 0.36);
+  border-bottom: 3px solid #090e17;
+  padding: 9px 14px;
+  border-radius: 9px;
+  line-height: 1.42;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 .touch-controls {
@@ -597,29 +1206,36 @@ canvas {
 }
 
 .pad-btn {
-  background: linear-gradient(180deg, #252c40 0%, #191e2e 100%);
-  border: 1px solid var(--border);
-  border-bottom: 3px solid #090b12;
-  color: var(--text);
-  border-radius: 11px;
-  font-size: 1.1rem;
+  background: linear-gradient(180deg, #27364b 0%, #16202f 100%);
+  border: 1.5px solid rgba(197, 155, 79, 0.48);
+  border-top-color: rgba(240, 208, 136, 0.55);
+  border-bottom: 3px solid #090e17;
+  color: var(--text-gold);
+  border-radius: 10px;
+  font-size: 1.08rem;
   cursor: pointer;
   touch-action: manipulation;
   display: flex;
   justify-content: center;
   align-items: center;
-  transition: transform 0.08s ease, background 0.15s ease;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.pad-btn:hover {
+  background: linear-gradient(180deg, #324661 0%, #1e2c40 100%);
+  border-color: var(--brass-hi);
 }
 
 .pad-btn:active {
   transform: translateY(2px);
   border-bottom-width: 1px;
-  background: var(--primary);
+  background: linear-gradient(180deg, #2a6ea8 0%, #17436b 100%);
   color: #fff;
 }
 
 .pad-btn.up { grid-column: 2; grid-row: 1; }
 .pad-btn.left { grid-column: 1; grid-row: 2; }
-.pad-btn.wait { grid-column: 2; grid-row: 2; color: var(--accent); }
+.pad-btn.wait { grid-column: 2; grid-row: 2; color: var(--cyan); }
 .pad-btn.right { grid-column: 3; grid-row: 2; }
 .pad-btn.down { grid-column: 2; grid-row: 3; }
